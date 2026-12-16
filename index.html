@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Garak</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f7f2e9; --card: #fffaf2; --ink: #261f1d;
+  --muted: #65574f; --red: #85362c; --line: #d5c8ba;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink);
+  font: 16px/1.6 system-ui, "Malgun Gothic", sans-serif; }
+a { color: inherit; }
+.wrap { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+header { border-bottom: 1px solid var(--line); }
+.bar { display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+  min-height: 80px; padding-block: 12px; }
+.brand { text-decoration: none; font: bold 1.25rem Georgia, serif; }
+.brand small { display: block; font: .72rem system-ui; color: var(--muted); }
+nav { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+nav a { text-decoration: none; font-weight: 650; }
+nav a[aria-current="page"], nav a:hover { color: var(--red); text-decoration: underline;
+  text-underline-offset: 5px; }
+main { padding-block: 24px 64px; }
+.hero { min-height: 470px; display: grid; align-content: end; padding: clamp(24px, 7vw, 76px);
+  color: #fff8eb; background-color: #302020;
+  background-image: linear-gradient(90deg, #241715ed 5%, #24171599 53%, #24171525),
+    url("./performance.jpg");
+  background-position: center; background-size: cover; }
+.eyebrow { letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; font-weight: 750; }
+.hero h1 { font: 500 clamp(2.6rem, 6vw, 5rem)/1.02 Georgia, "Malgun Gothic", serif;
+  max-width: 12ch; margin: 10px 0; }
+.hero p:not(.eyebrow) { max-width: 37ch; }
+.hero .button { justify-self: start; background: #f2d9af; color: #291f1b; }
+.button, button { display: inline-block; width: fit-content; border: 1px solid transparent;
+  background: var(--red); color: white; font: inherit; font-weight: 700;
+  padding: 10px 18px; cursor: pointer; text-decoration: none; }
+button:disabled { opacity: .55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #176780; outline-offset: 3px; }
+.index { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+.index a { border-top: 1px solid var(--ink); padding-top: 10px; text-decoration: none; }
+.index small { display: block; color: var(--red); }
+.heading { padding-block: 16px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+.heading h1 { margin: 0; font: 500 clamp(2rem, 5vw, 3.5rem)/1.16 Georgia, "Malgun Gothic", serif; }
+.heading p { margin-bottom: 0; color: var(--muted); }
+.booking { display: grid; grid-template-columns: 1fr 1fr; gap: 24px;
+  border-top: 3px solid var(--red); background: var(--card); padding: clamp(16px, 4vw, 32px); }
+.booking > div { min-width: 0; }
+.stack { display: grid; align-content: start; gap: 12px; }
+label { display: grid; gap: 4px; font-weight: 650; }
+input, select, textarea { width: 100%; min-width: 0; border: 1px solid #9a887c;
+  border-radius: 0; padding: 8px 10px; background: white; color: var(--ink); font: inherit; }
+#locale { width: auto; }
+textarea { min-height: 120px; resize: vertical; }
+fieldset { margin: 0; border: 1px solid var(--line); padding: 10px 14px; }
+.check { display: flex; gap: 8px; align-items: baseline; font-size: .92rem; font-weight: 500; }
+.check input { width: auto; }
+details { border-block: 1px solid var(--line); padding: 10px 0; font-size: .92rem; }
+summary { cursor: pointer; font-weight: 700; }
+details ul { padding-inline-start: 1.3em; }
+.total { color: var(--red); font-size: 1.2rem; margin: 0; overflow-wrap: anywhere; }
+.muted, small, .status { color: var(--muted); }
+.status { margin: 0; overflow-wrap: anywhere; }
+.notice, .voucher, .reply { border: 1px solid var(--line); padding: 16px; margin-block: 14px; }
+.voucher { background: white; }
+.voucher p, .reply p { overflow-wrap: anywhere; white-space: pre-wrap; }
+#qr canvas, #qr img { max-width: 100%; height: auto; }
+.catalog { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.catalog article { padding-block: 12px; border-top: 1px solid var(--ink); }
+.catalog h2 { font-size: 1.15rem; margin: 6px 0; }
+.narrow { max-width: 620px; }
+footer { border-top: 1px solid var(--line); padding-block: 20px; color: var(--muted); }
+@media (max-width: 700px) {
+  .bar { gap: 10px 16px; }
+  nav { order: 3; width: 100%; margin: 0; }
+  #locale { margin-inline-start: auto; }
+  .booking { grid-template-columns: 1fr; }
+  .index, .catalog { grid-template-columns: repeat(2, 1fr); }
+  .hero { min-height: 380px; }
+}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="./qrcode.min.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="?" aria-label="Our Garak home">OUR GARAK<small>우리 가락</small></a>
+    <nav id="nav"></nav>
+    <select id="locale" aria-label="Language / 언어">
+      <option value="en">English</option>
+      <option value="zh-Hans">简体中文</option>
+      <option value="zh-Hant">繁體中文</option>
+      <option value="ja">日本語</option>
+      <option value="ko">한국어</option>
+    </select>
+  </div>
+</header>
+
+<main class="wrap">
+  <p id="connection" class="notice" role="status" hidden></p>
+
+  <section id="home" data-view>
+    <div class="hero">
+      <p class="eyebrow">OUR GARAK / LIVE PERFORMANCE</p>
+      <h1 data-t="hero"></h1>
+      <p data-t="intro"></p>
+      <a class="button" href="?page=booking" data-t="booking"></a>
+    </div>
+    <div class="index" id="homeLinks"></div>
+  </section>
+
+  <section id="booking" data-view hidden>
+    <div class="heading">
+      <h1 data-t="booking"></h1>
+      <p id="showInfo"></p>
+    </div>
+    <form id="bookForm" class="booking">
+      <div class="stack">
+        <label><span data-t="date"></span><input id="date" type="date" required></label>
+        <label><span data-t="time"></span><select id="time" required></select></label>
+        <label><span data-t="qty"></span><input id="qty" type="number" min="1" max="30" step="1" value="1" required></label>
+        <label><span data-t="showLang"></span><select id="showLang"></select></label>
+        <small data-t="langNote"></small>
+      </div>
+      <div class="stack">
+        <fieldset><legend data-t="extras"></legend><div id="extras"></div></fieldset>
+        <label><span data-t="email"></span><input id="bookEmail" type="email" maxlength="254" placeholder="guest@example.com" required></label>
+        <p class="total"><strong data-t="total"></strong> <output id="total"></output></p>
+        <small data-t="money"></small>
+        <details open>
+          <summary data-t="refund"></summary>
+          <p data-t="policyScope"></p>
+          <ul id="refundList"></ul>
+          <p data-t="policyExtra"></p>
+          <p data-t="demo"></p>
+        </details>
+        <button id="bookBtn" data-t="bookBtn"></button>
+        <p class="status" id="bookStatus" role="status"></p>
+      </div>
+    </form>
+    <div id="voucher" class="voucher" hidden>
+      <strong data-t="voucher"></strong>
+      <p id="voucherInfo"></p>
+      <div id="qr"></div>
+      <small id="qrNote"></small>
+    </div>
+  </section>
+
+  <section id="lessons" data-view hidden>
+    <div class="heading"><h1 data-t="lessons"></h1><p data-t="lessonIntro"></p></div>
+    <form class="narrow stack inquiry" data-kind="lesson">
+      <label><span data-t="email"></span><input name="email" type="email" maxlength="254" placeholder="guest@example.com" required></label>
+      <label><span data-t="message"></span><textarea name="message" maxlength="1000" required></textarea></label>
+      <button data-t="send"></button><p class="status" role="status"></p>
+    </form>
+  </section>
+
+  <section id="merch" data-view hidden>
+    <div class="heading"><h1 data-t="merch"></h1><p data-t="merchIntro"></p></div>
+    <div class="catalog" id="goods"></div>
+    <a class="button" href="?page=booking" data-t="booking"></a>
+  </section>
+
+  <section id="contact" data-view hidden>
+    <div class="heading"><h1 data-t="contact"></h1><p data-t="contactIntro"></p></div>
+    <form class="narrow stack inquiry" data-kind="contact">
+      <label><span data-t="email"></span><input name="email" type="email" maxlength="254" placeholder="guest@example.com" required></label>
+      <label><span data-t="message"></span><textarea name="message" maxlength="1000" required></textarea></label>
+      <button data-t="send"></button><p class="status" role="status"></p>
+    </form>
+  </section>
+
+  <div id="repliesPanel" class="narrow" hidden>
+    <h2 data-t="replies"></h2>
+    <div id="replies"></div>
+  </div>
+</main>
+<footer><div class="wrap">Our Garak · <span data-t="demo"></span></div></footer>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const $ = id => document.getElementById(id);
+
+  /* ===== 3단계에서 이 두 값만 바꾸세요 ===== */
+  const SUPABASE_URL = "https://dauigqctmjsgixphumdj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_o0kqomYKpdN7iBzoBK9B5w_qZYW7A9x";
+  /* ======================================== */
+
+  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+  const CAPACITY = 30;
+  const PRICE = 150000;
+  const DEMO_RATE = 1500;
+  const TIMES = ["14:00", "16:00", "18:00"];
+  const GOODS_PRICES = [15000, 8000, 22000, 10000, 6000, 12000];
+  const pages = ["booking", "lessons", "merch", "contact"];
+  const locales = ["en", "zh-Hans", "zh-Hant", "ja", "ko"];
+  const langCodes = ["en", "zh", "ja", "ko"];
+
+  // 각 줄의 순서: 영어 | 중국어 간체 | 중국어 번체 | 일본어 | 한국어
+  const lines = {
+    booking: "Book a Show|预订演出|預訂演出|公演予約|공연 예약",
+    lessons: "Lesson Inquiries|课程咨询|課程諮詢|レッスンのお問い合わせ|레슨 문의",
+    merch: "Merchandise|周边商品|周邊商品|グッズ|굿즈",
+    contact: "Contact|联系咨询|聯絡諮詢|お問い合わせ|고객 문의",
+    hero: "Korean music, live.|现场聆听韩国传统音乐|現場聆聽韓國傳統音樂|韓国の伝統音楽を、生演奏で。|우리 가락을, 가까이에서",
+    intro: "A one-hour live performance of Korean traditional music in an intimate setting.|在小型场地聆听一小时的韩国传统音乐演出。|在小型場地聆聽一小時的韓國傳統音樂演出。|小さな会場で楽しむ、60分の韓国伝統音楽公演。|작은 공연장에서 우리 음악을 가까이 듣는 60분.",
+    info: "per person · 60 minutes · 30 guests per show · KST|每人 · 60分钟 · 每场30人 · 韩国时间|每人 · 60分鐘 · 每場30人 · 韓國時間|1名料金 · 60分 · 各回定員30名 · 韓国時間|1인 기준 · 60분 · 회차당 최대 30명 · 한국 시간",
+    date: "Show date|演出日期|演出日期|公演日|공연 날짜",
+    time: "Show time (KST)|场次（韩国时间）|場次（韓國時間）|公演時間（韓国時間）|회차 (한국 시간)",
+    choose: "Choose an option|请选择|請選擇|選択してください|선택해 주세요",
+    qty: "Number of guests|人数|人數|人数|인원",
+    showLang: "Preferred performance language|希望的演出语言|希望的演出語言|希望する公演言語|희망 공연 진행 언어",
+    langNote: "Language preference only; actual availability is not confirmed in this demo.|仅记录语言偏好；此预览不确认语言服务。|僅記錄語言偏好；此預覽不確認語言服務。|希望言語のみ記録します。このデモでは対応言語は確定しません。|희망 언어만 기록합니다. 체험판에서는 제공 여부를 확정하지 않습니다.",
+    extras: "Add merchandise (optional, one each)|加购周边（可选，每种一件）|加購周邊（選填，每種一件）|グッズを追加（任意・各1点）|굿즈 추가 (선택, 상품별 1개)",
+    email: "Email (use a test address)|邮箱（请使用测试邮箱）|電子郵件（請使用測試信箱）|メール（テスト用アドレス）|이메일 (테스트용 주소 사용)",
+    total: "Total|合计|合計|合計|총액",
+    money: "USD is an estimate at a demo rate of ₩1,500 per US$1. No payment is collected.|美元仅供参考，示例汇率为1美元兑1,500韩元。本预览不收款。|美元僅供參考，示例匯率為1美元兌1,500韓元。本預覽不收款。|米ドルは1米ドル＝1,500ウォンでの参考額です。決済は行われません。|달러는 1달러당 1,500원으로 계산한 참고 금액입니다. 실제 결제는 하지 않습니다.",
+    refund: "Cancellation & refunds (draft)|取消与退款（草案）|取消與退款（草案）|キャンセル・返金（案）|취소·환불 안내 (초안)",
+    policyScope: "Direct ticket purchases only. Merchandise is separate; for third-party bookings, contact the seller. Cutoffs use the date and time we receive your request in KST.|仅适用于官网直购演出票。周边另计；第三方订单请联系原卖家。以韩国时间收到取消申请为准。|僅適用於官網直購演出票。周邊另計；第三方訂單請聯絡原賣家。以韓國時間收到取消申請為準。|公式サイトで直接購入したチケット限定。グッズは別扱いです。他の販売元での予約は購入先へ。受付日時は韓国時間で判定します。|공식 홈페이지에서 직접 구매한 공연 티켓에 적용합니다. 굿즈는 별도이며 외부 예약은 구매처에 문의해 주세요. 한국 시간 기준 취소 요청 접수 시각으로 판단합니다.",
+    r1: "7 or more days before the show date: 100% refund|演出日前7天或更早：退100%|演出日前7天或更早：退100%|公演日の7日前まで：100%返金|공연일 7일 전까지: 100% 환불",
+    r2: "3 to 6 days before: 80% refund|演出日前3至6天：退80%|演出日前3至6天：退80%|公演日の3〜6日前：80%返金|공연일 6~3일 전: 80% 환불",
+    r3: "1 to 2 days before: 50% refund|演出日前1至2天：退50%|演出日前1至2天：退50%|公演日の1〜2日前：50%返金|공연일 2~1일 전: 50% 환불",
+    r4: "Show day, before the show starts: 10% refund|演出当天开演前：退10%|演出當天開演前：退10%|公演当日の開演前：10%返金|공연 당일 시작 전: 10% 환불",
+    r5: "At or after the start time, or no-show: no refund for guest cancellations|开演后或未到场：因顾客原因不退款|開演後或未到場：因顧客原因不退款|開演時刻以降・無断欠席：お客様都合の返金なし|공연 시작 이후 또는 불참: 고객 사정에 따른 환불 없음",
+    policyExtra: "Full ticket refund if we receive your request within 24 hours of booking and at least 3 days before the show date. If we cancel, we refund the ticket price. If we reschedule, you may accept the new date or request a full ticket refund.|预订后24小时内且距演出日至少3天申请取消，退全额票款。主办方取消时全额退票款；改期时可接受新日期或全额退款。|預訂後24小時內且距演出日至少3天申請取消，退全額票款。主辦方取消時全額退票款；改期時可接受新日期或全額退款。|予約から24時間以内かつ公演日の3日前までのキャンセルはチケット代を全額返金します。主催者が中止した場合は全額返金し、延期の場合は日程変更または全額返金を選べます。|예약 후 24시간 이내이면서 공연일 3일 전까지 취소를 요청하면 티켓 전액을 환불합니다. 주최 측이 취소하면 티켓 전액을 환불하며, 일정 변경 시 새 일정 또는 티켓 전액 환불을 선택할 수 있습니다.",
+    demo: "Preview only. No real payment or emails.|仅供预览，不产生付款或邮件。|僅供預覽，不產生付款或郵件。|デモです。決済・メール送信は行われません。|체험판입니다. 결제·이메일 발송은 하지 않습니다.",
+    bookBtn: "Create demo booking|创建测试预订|建立測試預訂|デモ予約を作成|체험 예약 만들기",
+    voucher: "Demo voucher — not valid for admission|测试凭证，不可入场|測試憑證，不可入場|デモバウチャー・入場不可|체험 바우처 — 실제 입장 불가",
+    qrMissing: "QR unavailable. Check qrcode.min.js.|二维码不可用，请检查 qrcode.min.js。|QR 碼無法顯示，請檢查 qrcode.min.js。|QRを表示できません。qrcode.min.jsを確認してください。|QR이 표시되지 않으면 qrcode.min.js 파일을 확인해 주세요.",
+    left: "seats left|个剩余名额|個剩餘名額|席残り|자리 남음",
+    sold: "Sold out|已满|已滿|満席|매진",
+    closed: "Booking closed|预订已截止|預訂已截止|受付終了|예약 마감",
+    invalid: "Check your show time and party size. The available seats may have changed.|请检查场次和人数，余位可能已改变。|請檢查場次和人數，餘位可能已改變。|公演時間と人数をご確認ください。残席が変わった可能性があります。|회차와 인원을 확인해 주세요. 잔여석이 바뀌었을 수 있습니다.",
+    badEmail: "Enter a valid email address.|请输入有效的邮箱地址。|請輸入有效的電子郵件地址。|有効なメールアドレスを入力してください。|올바른 이메일 주소를 입력해 주세요.",
+    saved: "Demo booking saved.|测试预订已保存。|測試預訂已儲存。|デモ予約を保存しました。|체험 예약을 저장했어요.",
+    lessonIntro: "Ask about Korean instrument lessons. Dates and prices are not confirmed.|咨询韩国传统乐器课程。日期和价格待定。|諮詢韓國傳統樂器課程。日期及價格待定。|韓国の伝統楽器レッスンについてご相談ください。日程・料金は未定です。|국악기 체험과 레슨을 문의해 주세요. 일정과 가격은 미정입니다.",
+    merchIntro: "Browse the collection and add an item when booking a show.|浏览周边商品，预订演出时可加购。|瀏覽周邊商品，預訂演出時可加購。|グッズは公演予約時に追加できます。|굿즈를 둘러보고 공연 예약 때 함께 선택할 수 있어요.",
+    contactIntro: "Questions about your visit? Send a demo inquiry below.|有参观问题？请在下方提交测试咨询。|有參觀問題？請在下方提交測試諮詢。|ご来場についてのご質問は、下記のデモフォームへ。|공연 관람이나 예약에 대해 궁금한 점을 남겨 주세요.",
+    message: "Message|留言|留言|内容|문의 내용",
+    send: "Submit demo inquiry|提交测试咨询|送出測試諮詢|デモ問い合わせを送信|체험 문의 등록",
+    sent: "Demo inquiry saved.|测试咨询已保存。|測試諮詢已儲存。|デモ問い合わせを保存しました。|체험 문의를 저장했어요.",
+    blank: "Enter a message.|请输入留言。|請輸入留言。|内容を入力してください。|문의 내용을 입력해 주세요.",
+    replies: "My demo inquiries|我的测试咨询|我的測試諮詢|私のデモ問い合わせ|내 체험 문의",
+    pending: "Waiting for a reply|等待回复|等候回覆|返信待ち|답변 대기",
+    error: "Could not connect. Check the Supabase URL and key, and open this page with VS Code Live Preview.|无法连接。请检查 Supabase 网址和密钥，并使用 Live Preview 打开。|無法連線。請檢查 Supabase 網址與金鑰，並使用 Live Preview 開啟。|接続できません。Supabase のURLとキーを確認し、Live Preview で開いてください。|연결하지 못했어요. Supabase 주소와 키를 확인하고 VS Code Live Preview로 열어 주세요.",
+    g0: "Dancheong fan|丹青扇|丹青扇|丹青の扇子|단청 부채",
+    g1: "Instrument postcards|传统乐器明信片|傳統樂器明信片|伝統楽器のポストカード|전통 악기 엽서",
+    g2: "Gayageum tote bag|伽倻琴帆布袋|伽倻琴帆布袋|カヤグムのトートバッグ|가야금 에코백",
+    g3: "Janggu key ring|长鼓钥匙扣|長鼓鑰匙圈|チャングのキーホルダー|장구 열쇠고리",
+    g4: "Hanji bookmark|韩纸书签|韓紙書籤|韓紙のしおり|한지 책갈피",
+    g5: "Show poster|演出海报|演出海報|公演ポスター|공연 포스터",
+    l0: "English|英语|英語|英語|영어",
+    l1: "Mandarin|普通话|華語|中国語（普通話）|중국어 (보통화)",
+    l2: "Japanese|日语|日語|日本語|일본어",
+    l3: "Korean|韩语|韓語|韓国語|한국어"
+  };
+
+  const text = key => (lines[key] || key).split("|")[locales.indexOf($("locale").value)];
+
+  function dateKST(offset = 0) {
+    return new Date(Date.now() + 9 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
+  }
+  function started(date, time) {
+    const start = new Date(`${date}T${time}:00+09:00`).getTime();
+    return !Number.isFinite(start) || Date.now() >= start;
+  }
+  function krw(amount) { return `₩${Number(amount).toLocaleString("en-US")}`; }
+  function usd(amount) {
+    return `US$${(amount / DEMO_RATE).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  }
+  function price(amount) { return `${krw(amount)} (~${usd(amount)})`; }
+
+  function requireServer() {
+    if (location.protocol === "file:") throw new Error("file");
+    if (!sb) throw new Error("library");
+  }
+
+  function readSession(key, fallback) {
+    try { return sessionStorage.getItem(key) || fallback; } catch { return fallback; }
+  }
+  function writeSession(key, value) {
+    try { sessionStorage.setItem(key, value); } catch { /* storage may be unavailable */ }
+  }
+
+  const requestedPage = new URLSearchParams(location.search).get("page");
+  const page = pages.includes(requestedPage) ? requestedPage : "home";
+  const currentLocale = readSession("garak-language", "en");
+  $("locale").value = locales.includes(currentLocale) ? currentLocale : "en";
+  let mine;
+  try { mine = new Set(JSON.parse(readSession("garak-my-inquiries", "[]"))); }
+  catch { mine = new Set(); }
+  let lastBooking = null;
+  let statusKey = "";
+
+  function selectedGoods() {
+    return [...$("extras").querySelectorAll("input:checked")].map(input => Number(input.value));
+  }
+  function total() {
+    return PRICE * (Number($("qty").value) || 0) +
+      selectedGoods().reduce((sum, i) => sum + GOODS_PRICES[i], 0);
+  }
+  function updateTotal() { $("total").textContent = price(total()); }
+
+  function setButtons(disabled) {
+    document.querySelectorAll("form button").forEach(b => { b.disabled = disabled; });
+  }
+
+  function link(key, number) {
+    const a = document.createElement("a");
+    a.href = `?page=${key}`;
+    if (page === key) a.setAttribute("aria-current", "page");
+    if (number) {
+      const n = document.createElement("small");
+      n.textContent = number;
+      a.append(n);
+    }
+    a.append(text(key));
+    return a;
+  }
+
+  async function soldFor(date, time) {
+    const { data, error } = await sb.rpc("get_sold", { p_date: date, p_time: time });
+    if (error) throw error;
+    return Number(data) || 0;
+  }
+
+  async function renderTimes() {
+    const date = $("date").value;
+    const old = $("time").value;
+    const counts = await Promise.all(TIMES.map(time => soldFor(date, time)));
+    $("time").replaceChildren(new Option(text("choose"), ""));
+    TIMES.forEach((time, i) => {
+      const left = Math.max(0, CAPACITY - counts[i]);
+      const closed = started(date, time);
+      const label = closed ? text("closed") : left ? `${left} ${text("left")}` : text("sold");
+      const opt = new Option(`${time} — ${label}`, time);
+      opt.disabled = closed || left === 0;
+      $("time").append(opt);
+    });
+    if ([...$("time").options].some(o => o.value === old && !o.disabled)) $("time").value = old;
+    const selected = $("time").value;
+    const used = selected ? counts[TIMES.indexOf(selected)] : 0;
+    $("qty").max = selected ? Math.max(1, CAPACITY - used) : CAPACITY;
+  }
+
+  function renderVoucher() {
+    $("voucher").hidden = !lastBooking;
+    if (!lastBooking) return;
+    const b = lastBooking;
+    $("voucherInfo").textContent = `${b.id}\n${b.date} · ${b.time} KST · ${text("qty")}: ${b.qty}\n${price(b.total)}`;
+    $("qr").replaceChildren();
+    $("qrNote").textContent = "";
+    try {
+      if (typeof window.QRCode !== "function") throw new Error("QR");
+      new window.QRCode($("qr"), { text: b.id, width: 140, height: 140 });
+    } catch {
+      $("qrNote").textContent = text("qrMissing");
+    }
+  }
+
+  async function renderReplies() {
+    const wanted = page === "lessons" ? "lesson" : "contact";
+    const ids = [...mine];
+    $("replies").replaceChildren();
+    if (!["lessons", "contact"].includes(page) || !ids.length) {
+      $("repliesPanel").hidden = true;
+      return;
+    }
+    const { data, error } = await sb.rpc("get_my_inquiries", { p_ids: ids });
+    if (error) throw error;
+    const matches = data.filter(i => i.kind === wanted);
+    $("repliesPanel").hidden = !matches.length;
+    for (const i of matches) {
+      const box = document.createElement("div");
+      box.className = "reply";
+      const message = document.createElement("p");
+      message.textContent = i.message;
+      const reply = document.createElement("p");
+      reply.textContent = i.reply || text("pending");
+      box.append(message, reply);
+      $("replies").append(box);
+    }
+  }
+
+  async function refresh() {
+    try {
+      requireServer();
+      await renderTimes();
+      await renderReplies();
+      $("connection").hidden = true;
+      setButtons(false);
+    } catch {
+      $("connection").textContent = text("error");
+      $("connection").hidden = false;
+      setButtons(true);
+    }
+  }
+
+  function translate() {
+    document.documentElement.lang = $("locale").value;
+    document.title = page === "home" ? "Our Garak" : `${text(page)} | Our Garak`;
+    document.querySelectorAll("[data-t]").forEach(el => { el.textContent = text(el.dataset.t); });
+    document.querySelectorAll("[data-view]").forEach(el => { el.hidden = el.id !== page; });
+    $("nav").replaceChildren(...pages.map(key => link(key)));
+    $("homeLinks").replaceChildren(...pages.map((key, i) => link(key, `0${i + 1}`)));
+    $("showInfo").textContent = `${price(PRICE)} · ${text("info")}`;
+
+    const language = $("showLang").value;
+    $("showLang").replaceChildren(new Option(text("choose"), ""));
+    langCodes.forEach((code, i) => $("showLang").append(new Option(text(`l${i}`), code)));
+    $("showLang").value = language;
+
+    const checked = selectedGoods();
+    $("extras").replaceChildren();
+    $("goods").replaceChildren();
+    GOODS_PRICES.forEach((amount, i) => {
+      const title = text(`g${i}`);
+      const label = document.createElement("label");
+      label.className = "check";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = i;
+      input.checked = checked.includes(i);
+      label.append(input, `${title} · ${price(amount)}`);
+      $("extras").append(label);
+
+      const item = document.createElement("article");
+      const number = document.createElement("small");
+      const name = document.createElement("h2");
+      const cost = document.createElement("p");
+      number.textContent = `0${i + 1}`;
+      name.textContent = title;
+      cost.textContent = price(amount);
+      item.append(number, name, cost);
+      $("goods").append(item);
+    });
+
+    $("refundList").replaceChildren(...["r1", "r2", "r3", "r4", "r5"].map(key => {
+      const li = document.createElement("li");
+      li.textContent = text(key);
+      return li;
+    }));
+
+    $("bookStatus").textContent = statusKey ? text(statusKey) : "";
+    document.querySelectorAll(".inquiry .status").forEach(el => {
+      el.textContent = el.dataset.key ? text(el.dataset.key) : "";
+    });
+    updateTotal();
+    renderVoucher();
+    refresh();
+  }
+
+  $("bookForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    try {
+      requireServer();
+      const date = $("date").value;
+      const time = $("time").value;
+      const qty = Number($("qty").value);
+      const email = $("bookEmail").value.trim();
+      if (!TIMES.includes(time) || started(date, time) || !Number.isInteger(qty) || qty < 1 || qty > CAPACITY) {
+        statusKey = "invalid";
+      } else {
+        // 서버 함수가 정원, 시간, 이메일을 한 번 더 검사합니다.
+        const { data, error } = await sb.rpc("create_booking", {
+          p_date: date, p_time: time, p_qty: qty, p_email: email
+        });
+        if (error) throw error;
+        lastBooking = { id: data, date, time, qty, total: total() };
+        statusKey = "saved";
+        renderVoucher();
+      }
+    } catch (err) {
+      const m = String((err && err.message) || "");
+      if (m.includes("invalid email")) statusKey = "badEmail";
+      else if (m.includes("sold out") || m.includes("closed") || m.includes("invalid")) statusKey = "invalid";
+      else statusKey = "error";
+    }
+    await refresh();
+    $("bookStatus").textContent = text(statusKey);
+  });
+
+  document.querySelectorAll(".inquiry").forEach(form => {
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      const status = form.querySelector(".status");
+      const values = new FormData(form);
+      const message = String(values.get("message")).trim();
+      const email = String(values.get("email")).trim();
+      try {
+        requireServer();
+        if (!message) {
+          status.dataset.key = "blank";
+        } else {
+          const { data, error } = await sb.rpc("create_inquiry", {
+            p_kind: form.dataset.kind, p_email: email, p_message: message
+          });
+          if (error) throw error;
+          mine.add(data);
+          writeSession("garak-my-inquiries", JSON.stringify([...mine]));
+          form.reset();
+          status.dataset.key = "sent";
+          await renderReplies();
+        }
+      } catch (err) {
+        const m = String((err && err.message) || "");
+        status.dataset.key = m.includes("invalid email") ? "badEmail" : "error";
+      }
+      status.textContent = text(status.dataset.key);
+    });
+  });
+
+  $("date").min = dateKST();
+  $("date").value = dateKST(1);
+  $("locale").addEventListener("change", () => {
+    writeSession("garak-language", $("locale").value);
+    translate();
+  });
+  $("date").addEventListener("change", () => { $("time").value = ""; refresh(); });
+  $("time").addEventListener("change", () => refresh());
+  $("qty").addEventListener("input", updateTotal);
+  $("extras").addEventListener("change", updateTotal);
+  window.addEventListener("focus", () => refresh());
+  setInterval(() => { if (page === "booking" && !document.hidden) refresh(); }, 15000);
+  translate();
+});
+</script>
+</body>
+</html>

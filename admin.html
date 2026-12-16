@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우리 가락 운영팀</title>
+<style>
+:root { color-scheme: light; --ink: #241f1c; --red: #85362c; --line: #d7cabe; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: #f7f2e9; color: var(--ink);
+  font: 16px/1.55 system-ui, "Malgun Gothic", sans-serif; }
+main { width: min(1080px, calc(100% - 36px)); margin: 28px auto 70px; }
+.panel, .card { background: #fffaf3; border: 1px solid var(--line); padding: 18px; margin-block: 14px; }
+#login { max-width: 460px; margin: 60px auto; }
+h1, h2, p { margin-block: 0 10px; }
+a { color: var(--red); }
+.row, .actions, .between { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+.between { justify-content: space-between; align-items: center; }
+label { display: grid; gap: 5px; }
+input, textarea, button { font: inherit; padding: 8px 10px; }
+input, textarea { width: 100%; border: 1px solid #8e8074; background: white; }
+textarea { min-height: 85px; resize: vertical; }
+button { border: 1px solid var(--red); background: var(--red); color: white; cursor: pointer; }
+button.secondary { background: white; color: var(--red); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #176780; outline-offset: 3px; }
+.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+.metrics div { border: 1px solid var(--line); padding: 12px; }
+.metrics strong { display: block; }
+.muted { color: #62554c; }
+.alert { color: var(--red); font-weight: 700; }
+.card p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.replyForm { display: grid; gap: 10px; margin-top: 10px; }
+.replyForm button, #loginForm button { justify-self: start; }
+#loginForm { display: grid; gap: 10px; }
+@media (max-width: 600px) { .metrics { grid-template-columns: 1fr; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<main>
+  <section id="login" class="panel" hidden>
+    <h1>우리 가락 운영팀</h1>
+    <p class="muted">관리자 계정의 이메일과 비밀번호로 로그인하세요.</p>
+    <form id="loginForm">
+      <label>이메일 <input id="loginEmail" type="email" autocomplete="username" required></label>
+      <label>비밀번호 <input id="loginPassword" type="password" autocomplete="current-password" required></label>
+      <button>로그인</button>
+      <p id="loginStatus" class="alert" role="status"></p>
+    </form>
+  </section>
+
+  <section id="dashboard" hidden>
+    <div class="between">
+      <h1>우리 가락 운영팀</h1>
+      <div class="row">
+        <span id="who" class="muted"></span>
+        <button id="logoutBtn" class="secondary" type="button">로그아웃</button>
+      </div>
+    </div>
+    <p class="muted">Supabase 실제 데이터를 사용합니다. 이 화면에서는 결제, 환불, 이메일 발송을 하지 않습니다.</p>
+    <p id="status" class="alert" role="status"></p>
+
+    <section class="panel">
+      <h2>예약 번호로 찾기 · 체크인</h2>
+      <form id="searchForm" class="row">
+        <label>예약 번호 <input id="bookingId" placeholder="OG-XXXXXXXXXXXX" autocomplete="off"></label>
+        <button>찾기</button>
+      </form>
+      <div id="found"></div>
+    </section>
+
+    <section class="panel">
+      <h2>회차별 현황</h2>
+      <div class="row">
+        <label>공연 날짜 <input id="date" type="date"></label>
+        <button id="refreshBtn" class="secondary" type="button">새로고침</button>
+      </div>
+      <div class="metrics" id="metrics"></div>
+    </section>
+
+    <section>
+      <h2>날짜별 예약 목록</h2>
+      <div id="bookings"></div>
+    </section>
+
+    <section>
+      <h2>고객 문의와 레슨 문의</h2>
+      <div id="inquiries"></div>
+    </section>
+  </section>
+</main>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+  const $ = id => document.getElementById(id);
+
+  /* ===== home-preview.html과 같은 두 값을 넣으세요 ===== */
+  const SUPABASE_URL = "https://dauigqctmjsgixphumdj.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_o0kqomYKpdN7iBzoBK9B5w_qZYW7A9x";
+  /* ==================================================== */
+
+  const CAPACITY = 30;
+  const TIMES = ["14:00", "16:00", "18:00"];
+  const STATUS = { booked: "예약 접수", checkedIn: "체크인 완료", cancelled: "취소됨" };
+  const KIND = { contact: "고객 문의", lesson: "레슨 문의" };
+  const IDLE_LIMIT = 30 * 60 * 1000;
+  let idleTimer = null;
+
+  function show(which) {
+    $("login").hidden = which !== "login";
+    $("dashboard").hidden = which !== "dashboard";
+  }
+
+  function cell(tag, value, className) {
+    const el = document.createElement(tag);
+    el.textContent = value;
+    if (className) el.className = className;
+    return el;
+  }
+
+  function button(label, handler, secondary = false) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    if (secondary) b.className = "secondary";
+    b.addEventListener("click", handler);
+    return b;
+  }
+
+  function dateKST(offset = 0) {
+    return new Date(Date.now() + 9 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
+  }
+
+  if (location.protocol === "file:" || !window.supabase || SUPABASE_KEY.includes("여기에")) {
+    show("login");
+    $("loginStatus").textContent = "Live Preview 주소(127.0.0.1)로 열고, 키 줄을 먼저 채워 주세요.";
+    $("loginForm").querySelector("button").disabled = true;
+    return;
+  }
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  $("date").value = dateKST(1);
+
+  /* ---------- 로그인과 권한 ---------- */
+
+  async function enter() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { show("login"); return; }
+
+    // 로그인은 됐어도 admins 표에 없으면 데이터가 보이지 않도록 한 번 더 확인합니다.
+    const { data: isAdmin, error } = await sb.rpc("is_admin");
+    if (error || !isAdmin) {
+      await sb.auth.signOut();
+      show("login");
+      $("loginStatus").textContent = "이 계정은 관리자로 등록되어 있지 않습니다.";
+      return;
+    }
+
+    $("who").textContent = session.user.email;
+    show("dashboard");
+    startIdleTimer();
+    await loadAll();
+  }
+
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("loginStatus").textContent = "확인 중입니다...";
+    const { error } = await sb.auth.signInWithPassword({
+      email: $("loginEmail").value.trim(),
+      password: $("loginPassword").value
+    });
+    $("loginPassword").value = "";
+    if (error) {
+      $("loginStatus").textContent = "이메일 또는 비밀번호가 맞지 않습니다.";
+      return;
+    }
+    $("loginStatus").textContent = "";
+    await enter();
+  });
+
+  async function logout() {
+    clearTimeout(idleTimer);
+    await sb.auth.signOut();
+    $("who").textContent = "";
+    $("found").replaceChildren();
+    $("metrics").replaceChildren();
+    $("bookings").replaceChildren();
+    $("inquiries").replaceChildren();
+    $("status").textContent = "";
+    show("login");
+  }
+
+  function startIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(async () => {
+      await logout();
+      $("loginStatus").textContent = "30분 동안 操作이 없어 자동으로 로그아웃했습니다.";
+    }, IDLE_LIMIT);
+  }
+  ["click", "keydown", "touchstart"].forEach(name =>
+    document.addEventListener(name, () => { if (!$("dashboard").hidden) startIdleTimer(); }));
+
+  $("logoutBtn").addEventListener("click", logout);
+
+  /* ---------- 데이터 불러오기 ---------- */
+
+  async function loadBookings() {
+    const { data, error } = await sb.from("bookings")
+      .select("id, show_date, show_time, qty, email, status")
+      .eq("show_date", $("date").value)
+      .order("show_time");
+    if (error) throw error;
+    return data;
+  }
+
+  function renderMetrics(rows) {
+    $("metrics").replaceChildren(...TIMES.map(time => {
+      const active = rows.filter(r => r.show_time === time && r.status !== "cancelled");
+      const people = active.reduce((sum, r) => sum + r.qty, 0);
+      const checked = active.filter(r => r.status === "checkedIn")
+        .reduce((sum, r) => sum + r.qty, 0);
+      const box = document.createElement("div");
+      box.append(
+        cell("strong", `${time} (한국 시간)`),
+        cell("span", `${people}명 예약 · ${Math.max(0, CAPACITY - people)}자리 남음`),
+        cell("span", `체크인 ${checked}명`, "muted")
+      );
+      return box;
+    }));
+  }
+
+  function bookingCard(b) {
+    const card = cell("article", "", "card");
+    card.append(
+      cell("strong", b.id),
+      cell("p", `${b.show_date} ${b.show_time} · ${b.qty}명 · ${STATUS[b.status] || b.status}`)
+    );
+
+    const emailLine = cell("p", `이메일: ${b.email}`, "muted");
+    emailLine.hidden = true;
+    const reveal = button("이메일 보기", () => {
+      emailLine.hidden = !emailLine.hidden;
+      reveal.textContent = emailLine.hidden ? "이메일 보기" : "이메일 숨기기";
+    }, true);
+    card.append(emailLine);
+
+    const actions = cell("div", "", "actions");
+    actions.append(reveal);
+    if (b.status === "booked") {
+      actions.append(
+        button("체크인", () => changeStatus(b.id, "checkedIn")),
+        button("예약 취소", () => changeStatus(b.id, "cancelled"), true)
+      );
+    }
+    card.append(actions);
+    return card;
+  }
+
+  async function changeStatus(id, next) {
+    if (next === "cancelled" &&
+        !confirm(`예약 ${id}을(를) 취소로 바꿀까요?\n좌석이 되돌아가며, 이 화면에서는 환불이 처리되지 않습니다.`)) {
+      return;
+    }
+    // 아직 booked 상태인 예약만 바꿉니다. 이미 처리된 예약은 바뀌지 않습니다.
+    const { data, error } = await sb.from("bookings")
+      .update({ status: next }).eq("id", id).eq("status", "booked").select("id");
+    if (error || !data || !data.length) {
+      $("status").textContent = "변경하지 못했어요. 이미 처리된 예약인지 확인해 주세요.";
+    } else {
+      $("status").textContent = next === "checkedIn" ? "체크인 처리했어요." : "예약을 취소 상태로 바꿨어요.";
+    }
+    $("found").replaceChildren();
+    $("bookingId").value = "";
+    await loadAll();
+  }
+
+  async function findBooking(event) {
+    event.preventDefault();
+    const code = $("bookingId").value.trim().toUpperCase();
+    $("found").replaceChildren();
+    if (!/^OG-[A-Z0-9]{12}$/.test(code)) {
+      $("status").textContent = "예약 번호 형식이 맞지 않아요. OG-로 시작하는 번호를 입력하세요.";
+      return;
+    }
+    const { data, error } = await sb.from("bookings")
+      .select("id, show_date, show_time, qty, email, status")
+      .eq("id", code).maybeSingle();
+    if (error) {
+      $("status").textContent = "예약을 찾지 못했어요. 인터넷 연결을 확인해 주세요.";
+      return;
+    }
+    if (!data) {
+      $("status").textContent = "해당 예약 번호를 찾을 수 없어요.";
+      return;
+    }
+    $("status").textContent = "";
+    $("found").append(bookingCard(data));
+  }
+
+  async function loadInquiries() {
+    const { data, error } = await sb.from("inquiries")
+      .select("id, kind, email, message, reply, created_at")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    $("inquiries").replaceChildren();
+    if (!data.length) {
+      $("inquiries").append(cell("p", "등록된 문의가 없어요.", "muted"));
+      return;
+    }
+    for (const i of data) {
+      const card = cell("article", "", "card");
+      card.append(
+        cell("strong", `${KIND[i.kind] || i.kind} · ${i.reply ? "답변 완료" : "답변 대기"}`),
+        cell("p", i.email, "muted"),
+        cell("p", i.message)
+      );
+      const form = cell("div", "", "replyForm");
+      const textarea = document.createElement("textarea");
+      textarea.value = i.reply || "";
+      textarea.maxLength = 1000;
+      textarea.setAttribute("aria-label", "답변");
+      const save = button("답변 저장", async () => {
+        const reply = textarea.value.trim();
+        if (!reply) return;
+        const { data: saved, error: saveError } = await sb.from("inquiries")
+          .update({ reply }).eq("id", i.id).select("id");
+        if (saveError || !saved || !saved.length) {
+          $("status").textContent = "답변을 저장하지 못했어요.";
+          return;
+        }
+        $("status").textContent = "답변을 저장했어요. 이메일은 발송되지 않으니 필요하면 직접 연락해 주세요.";
+        await loadInquiries();
+      });
+      form.append(textarea, save);
+      card.append(form);
+      $("inquiries").append(card);
+    }
+  }
+
+  async function loadAll() {
+    try {
+      const rows = await loadBookings();
+      renderMetrics(rows);
+      $("bookings").replaceChildren();
+      if (!rows.length) {
+        $("bookings").append(cell("p", "이 날짜에는 예약이 없어요.", "muted"));
+      }
+      rows.forEach(row => $("bookings").append(bookingCard(row)));
+      await loadInquiries();
+    } catch {
+      $("status").textContent = "데이터를 불러오지 못했어요. 인터넷 연결과 로그인 상태를 확인해 주세요.";
+    }
+  }
+
+  $("date").addEventListener("change", loadAll);
+  $("refreshBtn").addEventListener("click", loadAll);
+  $("searchForm").addEventListener("submit", findBooking);
+
+  await enter();
+});
+</script>
+</body>
+</html>
