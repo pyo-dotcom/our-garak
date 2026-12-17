@@ -1,366 +1,919 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>우리 가락 운영팀</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>운영 화면</title>
 <style>
-:root { color-scheme: light; --ink: #241f1c; --red: #85362c; --line: #d7cabe; }
+:root {
+  --paper: #faf9f5;
+  --ink: #202e2c;
+  --muted: #59635e;
+  --red: #a23e2e;
+  --line: #dadbd2;
+  --display: Georgia, "Noto Serif KR", Batang, serif;
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; background: #f7f2e9; color: var(--ink);
-  font: 16px/1.55 system-ui, "Malgun Gothic", sans-serif; }
-main { width: min(1080px, calc(100% - 36px)); margin: 28px auto 70px; }
-.panel, .card { background: #fffaf3; border: 1px solid var(--line); padding: 18px; margin-block: 14px; }
-#login { max-width: 460px; margin: 60px auto; }
-h1, h2, p { margin-block: 0 10px; }
-a { color: var(--red); }
-.row, .actions, .between { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-.between { justify-content: space-between; align-items: center; }
-label { display: grid; gap: 5px; }
-input, textarea, button { font: inherit; padding: 8px 10px; }
-input, textarea { width: 100%; border: 1px solid #8e8074; background: white; }
-textarea { min-height: 85px; resize: vertical; }
-button { border: 1px solid var(--red); background: var(--red); color: white; cursor: pointer; }
-button.secondary { background: white; color: var(--red); }
-button:disabled { opacity: .55; cursor: not-allowed; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.65 "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+h1, h2 { margin: 0 0 22px; font: 600 1.7rem/1.35 var(--display); letter-spacing: -.04em; }
+h2 { margin: 36px 0 8px; font-size: 1.3rem; }
+button, input, select, textarea {
+  max-width: 100%;
+  padding: 9px 13px;
+  border: 1px solid #c8cdc5;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+input::placeholder, .hint { color: var(--muted); }
 :focus-visible { outline: 3px solid #176780; outline-offset: 3px; }
-.metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
-.metrics div { border: 1px solid var(--line); padding: 12px; }
-.metrics strong { display: block; }
-.muted { color: #62554c; }
-.alert { color: var(--red); font-weight: 700; }
-.card p { white-space: pre-wrap; overflow-wrap: anywhere; }
-.replyForm { display: grid; gap: 10px; margin-top: 10px; }
-.replyForm button, #loginForm button { justify-self: start; }
-#loginForm { display: grid; gap: 10px; }
-@media (max-width: 600px) { .metrics { grid-template-columns: 1fr; } }
+button { cursor: pointer; font-weight: 600; }
+button:hover { background: #f0f1eb; border-color: #889990; }
+button:disabled { opacity: .6; cursor: wait; }
+#loginBtn, #bsearchBtn, .row button, #ilist button:last-child { background: var(--red); color: white; border-color: transparent; }
+#loginBtn:hover, #bsearchBtn:hover, .row button:hover, #ilist button:last-child:hover { background: #803223; }
+.err, .cancel { color: var(--red); }
+.cancel:hover { background: #fff0eb; border-color: var(--red); }
+.checkin { background: #29554b; border-color: transparent; color: white; }
+.checkin:hover { background: var(--ink); }
+.hint, .msg { font-size: 13px; }
+.msg:not(:empty) { margin-top: 14px; }
+
+/* 로그인 */
+.box {
+  width: min(900px, 92%);
+  margin: max(32px, calc(50svh - 245px)) auto 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 60px #26392c0d;
+}
+.art { position: relative; isolation: isolate; overflow: hidden; padding: 56px 40px; background: linear-gradient(135deg,#f6f3ea,#eee9dc); }
+.art::before { content: ""; position: absolute; right: 16%; bottom: 193px; width: 88px; aspect-ratio: 1; border-radius: 50%; background: #cd6044; z-index: -2; }
+.landscape { position: absolute; right: 0; bottom: 0; width: 164%; height: 340px; z-index: -1; }
+.brand { font: 400 3.7rem/1 var(--display); letter-spacing: -.055em; }
+.brand small { display: block; font: 600 10px/1.5 system-ui; margin-top: 12px; letter-spacing: .17em; color: var(--muted); }
+.credentials { padding: 64px clamp(28px, 5vw, 62px); }
+.credentials label { display: block; margin: 18px 0 6px; font-size: 14px; }
+.credentials input, #loginBtn { width: 100%; min-height: 48px; }
+#loginBtn { margin-top: 30px; }
+
+/* 운영 메뉴 */
+header, nav, main { width: min(1060px, 90%); margin-inline: auto; }
+header, nav, .filters, .row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+header { padding: 25px 0; }
+header strong { font: 600 1.65rem var(--display); letter-spacing: -.04em; }
+header small { color: var(--red); font: 600 11px system-ui; letter-spacing: .13em; }
+#who { flex: 1; text-align: right; font-size: 13px; color: var(--muted); }
+#logout { padding: 6px 12px; font-size: 13px; }
+nav { border-bottom: 1px solid var(--line); gap: 32px; }
+nav button { background: transparent; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 12px 0; color: var(--muted); }
+nav button:hover, nav button.on { background: transparent; border-color: var(--red); color: var(--red); }
+main { padding: 36px 0 80px; }
+.filters label { display: flex; align-items: center; gap: 10px; }
+.card, .grid, .table-wrap, #gedit, #blist > p, #ilist > p {
+  background: #fffefa;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 22px;
+  margin: 16px 0;
+}
+.card strong { display: block; margin-bottom: 8px; font-size: 1.05rem; }
+.card button { margin: 14px 10px 0 0; }
+.card span { margin-right: 12px; }
+.card p { white-space: pre-wrap; }
+textarea { display: block; width: 100%; min-height: 108px; resize: vertical; margin-top: 16px; }
+.grid { display: grid; grid-template-columns: repeat(6,1fr); gap: 8px; max-width: 540px; }
+.seat { border: 1px solid var(--line); border-radius: 6px; text-align: center; padding: 10px 0; }
+.seat.taken { background: var(--red); color: white; border-color: var(--red); }
+.sum { color: #29554b; font-weight: 600; font-size: 18px; }
+.table-wrap { overflow-x: auto; padding: 0; }
+table { border-collapse: collapse; width: 100%; min-width: 580px; }
+th, td { padding: 13px 16px; font-size: 14px; text-align: right; }
+th { background: #eef0e9; }
+td { border-top: 1px solid var(--line); }
+th:first-child, td:first-child { text-align: left; }
+tr.off td { color: #71756e; }
+.row + .row { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.row button { margin-left: auto; }
+@media (max-width: 760px) {
+  .box { grid-template-columns: 1fr; max-width: 450px; margin-top: 24px; }
+  .art { padding: 26px 24px; height: 160px; }
+  .brand { font-size: 2.45rem; }
+  .brand small { font-size: 8px; margin-top: 7px; }
+  .landscape { width: 106%; height: 135px; }
+  .landscape path[stroke] { display: none; }
+  .art::before { width: 40px; bottom: 73px; right: 20%; }
+  .credentials { padding: 28px 24px 34px; }
+  h1 { font-size: 1.45rem; }
+  header { gap: 8px; padding: 18px 0 10px; }
+  #who { order: 4; flex: 0 0 100%; text-align: left; }
+  #logout { margin-left: auto; }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  main { padding-top: 24px; }
+  .filters { gap: 8px; }
+  #bsearch { flex: 1; min-width: 0; }
+  [data-tab="bookings"] .filters label { width: 100%; }
+  .grid, .card, #gedit { padding: 14px; }
+  .grid { gap: 4px; font-size: 13px; }
+  .row { gap: 8px; }
+  input:not([type="checkbox"]), textarea, select { font-size: 16px; }
+}
+
+.livebar, .photo-tools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.livebar { margin-bottom:24px; font-size:13px; color:var(--muted); }
+#live[data-ok="true"] { color:#246449; }
+#alerts { margin-bottom:24px; padding:16px; background:#f6ede2; border-radius:10px; }
+#alerts button { margin:4px; }
+#alerts button:first-child { color:var(--red); }
+.photo-tools { width:100%; padding:10px 0; }
+.photo-tools img { width:88px; height:88px; object-fit:contain; background:white; border-radius:6px; }
+.photo-tools span { flex-basis:100%; font-size:13px; }
+.row .photo-tools button { margin:0; background:white; color:var(--ink); border-color:var(--line); }
+.row .photo-tools button:hover { border-color:var(--red); }
+.row .photo-tools .publish { background:var(--red); color:white; }
+.row > label { display:grid; gap:3px; font-size:13px; }
+.row > label:has([type=checkbox]) {display:flex}
+.row input { accent-color: var(--red); }
+.inquiry-switch { display:flex; gap:6px; padding:4px; border-radius:9px; background:#eceee8; width:fit-content; }
+.inquiry-switch button { border:0; background:transparent; color:var(--muted); padding:9px 22px; }
+.inquiry-switch button[aria-pressed="true"] { background:#29554b; color:white; }
+.inquiry-switch button:hover { text-decoration:underline; text-underline-offset:4px; }
+
+.receipt-grid, .template-row { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+.sample { background:#eef2eb; border-radius:8px; padding:18px; }
+.sample small { color:#29554b; font-weight:600; }
+.sample p { white-space:pre-wrap; margin:8px 0 0; }
+.template-row { grid-template-columns:minmax(140px,1fr) 3fr auto; align-items:start; gap:12px; }
+.template-row textarea { margin:0; min-height:92px; }
+.template-row input { width:100%; }
+.cfg-actions,.quick { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.cfg-actions { position:sticky; bottom:0; background:var(--paper); padding:16px 0; border-top:1px solid var(--line); }
+#cfgSave { margin-left:auto; background:var(--red); color:white; }
+#cfgMsg, #cfgStatus { font-size:14px; color:#29554b; }
+.quick { border-top:1px solid var(--line); padding-top:12px; }
+.quick select,#ilist .quick button { margin:0; padding:6px 10px; font-size:13px; }
+#ilist .quick button { background:#edf2ec; color:#29554b; border-color:transparent; }
+#ilist .quick button:hover { border-color:#29554b; }
+@media(max-width:760px){
+  .receipt-grid,.template-row { grid-template-columns:minmax(0,1fr); }
+  .template-row button { justify-self:end; }
+  nav button:last-child { grid-column:1/-1; }
+}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
-<main>
-  <section id="login" class="panel" hidden>
-    <h1>우리 가락 운영팀</h1>
-    <p class="muted">관리자 계정의 이메일과 비밀번호로 로그인하세요.</p>
-    <form id="loginForm">
-      <label>이메일 <input id="loginEmail" type="email" autocomplete="username" required></label>
-      <label>비밀번호 <input id="loginPassword" type="password" autocomplete="current-password" required></label>
-      <button>로그인</button>
-      <p id="loginStatus" class="alert" role="status"></p>
-    </form>
-  </section>
 
-  <section id="dashboard" hidden>
-    <div class="between">
-      <h1>우리 가락 운영팀</h1>
-      <div class="row">
-        <span id="who" class="muted"></span>
-        <button id="logoutBtn" class="secondary" type="button">로그아웃</button>
-      </div>
+<div id="login" class="box">
+  <div class="art">
+    <div class="brand">Our Garak<small>KOREAN TRADITIONAL MUSIC</small></div>
+    <svg class="landscape" viewBox="0 0 1440 560" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="mist" x2="0" y2="1">
+        <stop stop-color="#59706a"/>
+        <stop offset="1" stop-color="#d9dcd0" stop-opacity="0"/>
+      </linearGradient>
+      <filter id="paperNoise">
+        <feTurbulence type="fractalNoise" baseFrequency=".54" numOctaves="3" stitchTiles="stitch"/>
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+    </defs>
+
+    <g fill="url(#mist)">
+      <path opacity=".34" d="M510 431Q690 360 755 310T855 268L923 216Q943 200 958 211L999 232L1040 222L1135 271L1250 184L1370 205L1440 181V460Z"/>
+      <path opacity=".65" d="M630 475L804 370L840 367L916 323L960 316Q1045 263 1085 259L1130 240L1175 249L1275 192L1302 191L1370 138L1440 115V490Z"/>
+      <path d="M700 530Q880 475 962 400L1000 397L1092 338L1138 342Q1220 275 1260 283L1310 253L1340 260L1440 202V560H700Z"/>
+    </g>
+    <path fill="#3b5651" d="M515 560Q705 548 876 487L928 482Q1040 417 1105 420L1160 398L1210 405L1320 342L1352 346L1440 289V560Z"/>
+    <path fill="#203936" d="M854 560Q1060 520 1135 497T1250 465L1294 439Q1360 443 1440 383V560Z"/>
+    <path fill="none" stroke="#314943" stroke-width="2" d="M829 165q10 -2 17 5q4 -10 16 -13M877 144q8 -1 13 4q4 -7 13 -10M801 148q6 0 10 4q3 -6 9 -8"/>
+    <path filter="url(#paperNoise)" opacity=".16" d="M0 0H1440V560H0Z"/>
+  </svg>
+  </div>
+  <div class="credentials">
+  <h1>운영팀 로그인</h1>
+  <label for="lemail">관리자 이메일</label>
+  <input type="email" id="lemail" autocomplete="username">
+  <label for='lpw'>비밀번호</label>
+  <input type="password" id="lpw" autocomplete="current-password">
+  <button id="loginBtn">로그인</button>
+  <div class="msg err" id="loginMsg"></div></div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <strong>Our Garak</strong><small>ADMIN</small>
+    <span id="who"></span>
+    <button id="logout">로그아웃</button>
+  </header>
+  <nav>
+    <button data-tab="bookings" class="on">예약 조회·체크인</button>
+    <button data-tab="seats">회차별 좌석</button>
+    <button data-tab="goods">굿즈·매출</button>
+    <button data-tab="inquiries">문의 답변</button>
+    <button data-tab="settings">자동 답변 설정</button>
+  </nav>
+  <main>
+    <div class="livebar"><span id="live" role="status">예약 알림 연결 중…</span>
+      <button id="retry" hidden>다시 연결</button>
     </div>
-    <p class="muted">Supabase 실제 데이터를 사용합니다. 이 화면에서는 결제, 환불, 이메일 발송을 하지 않습니다.</p>
-    <p id="status" class="alert" role="status"></p>
+    <div id="alerts" aria-live="polite" hidden>
+      <strong id="count"></strong> <button id="clearAlerts">모두 확인</button>
+      <div id="recent"></div>
+    </div>
 
-    <section class="panel">
-      <h2>예약 번호로 찾기 · 체크인</h2>
-      <form id="searchForm" class="row">
-        <label>예약 번호 <input id="bookingId" placeholder="OG-XXXXXXXXXXXX" autocomplete="off"></label>
-        <button>찾기</button>
-      </form>
-      <div id="found"></div>
-    </section>
-
-    <section class="panel">
-      <h2>회차별 현황</h2>
-      <div class="row">
-        <label>공연 날짜 <input id="date" type="date"></label>
-        <button id="refreshBtn" class="secondary" type="button">새로고침</button>
+    <section data-tab="bookings">
+      <h1>예약 조회·체크인</h1>
+      <div class='filters'>
+        <label>날짜 <input type="date" id="bdate"></label>
+        <input type="text" id="bsearch" placeholder="예약 번호 (OG-...)" style="width:220px">
+        <button id="bsearchBtn">검색</button>
       </div>
-      <div class="metrics" id="metrics"></div>
+      <p class="hint">예약 번호를 입력하면 날짜와 관계없이 그 예약만 보여 줍니다. 이메일은 '이메일 보기'를 눌러야 표시됩니다.</p>
+      <div id="blist"></div>
     </section>
 
-    <section>
-      <h2>날짜별 예약 목록</h2>
-      <div id="bookings"></div>
+    <section data-tab="seats" hidden>
+      <h1>회차별 좌석</h1>
+      <div class='filters'>
+        <label>날짜 <input type="date" id="sdate"></label>
+        <label>회차 <select id="stime"></select></label>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div id="slist"></div>
     </section>
 
-    <section>
-      <h2>고객 문의와 레슨 문의</h2>
-      <div id="inquiries"></div>
+    <section data-tab="goods" hidden>
+      <h1>굿즈·매출</h1>
+      <div class="sum" id="gsum"></div>
+      <div class="table-wrap"><table id="gtable"></table></div>
+      <h2>굿즈 수정</h2>
+      <p class="hint">재고는 이미 팔린 수량보다 작게 줄일 수 없습니다. 사진은 JPG, PNG, WebP 형식으로 최대 10MB까지 선택할 수 있어요. 미리보기 후 사진 등록을 누르면 손님에게 공개됩니다. 가격·재고는 별도로 저장하세요.</p>
+      <div id="gedit"></div>
     </section>
-  </section>
-</main>
 
+    <section data-tab="inquiries" hidden>
+      <h1>문의 답변</h1>
+      <div class="inquiry-switch" role="group" aria-label="문의 유형">
+        <button data-kind="lesson" aria-pressed="true" aria-controls="ilist">수업 문의</button>
+        <button data-kind="contact" aria-pressed="false" aria-controls="ilist">일반 문의</button>
+      </div>
+      <div id="ilist"></div>
+    </section>
+
+    <section data-tab="settings" hidden>
+      <h1>자동 답변 설정</h1>
+      <p class="hint">문의 종류와 언어별로 저장합니다. 접수 안내는 홈페이지에만 표시되며 이메일로 발송되지 않습니다.</p>
+      <div class="filters">
+        <label>문의 종류 <select id="cfgKind"><option value="lesson">수업 문의</option><option value="contact">일반 문의</option></select></label>
+        <label>언어 <select id="cfgLang"></select></label>
+      </div>
+      <p id="cfgStatus" role="status"></p>
+      <button id="cfgRetry" hidden>다시 불러오기</button>
+      <form id="cfgForm" hidden>
+        <div class="card receipt-grid">
+          <div>
+            <label><input id="cfgEnabled" type="checkbox"> <b>자동 접수 안내 사용</b></label>
+            <textarea id="cfgText" aria-label="접수 안내 문구" maxlength="1000"></textarea>
+          </div>
+          <div class="sample"><small id="cfgBadge"></small><p id="cfgPreview"></p></div>
+        </div>
+        <h2>빠른 답변 템플릿</h2>
+        <p class="hint">문의 답변에서 불러와 수정할 수 있어요. 답변 저장을 눌러야 손님에게 표시됩니다.</p>
+        <div id="cfgRows"></div>
+        <div class="cfg-actions">
+          <button type="button" id="cfgAdd">＋ 템플릿 추가</button>
+          <span role="status" id="cfgMsg"></span>
+          <button id="cfgSave">설정 저장</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
-document.addEventListener("DOMContentLoaded", async () => {
-  const $ = id => document.getElementById(id);
+const SUPABASE_URL = "https://dauigqctmjsgixphumdj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_o0kqomYKpdN7iBzoBK9B5w_qZYW7A9x";
+const TIMES = ["14:00", "16:00", "18:00"];
+const SEATS = ["A","B","C","D","E"].flatMap(r => [1,2,3,4,5,6].map(c => r + c));
 
-  /* ===== home-preview.html과 같은 두 값을 넣으세요 ===== */
-  const SUPABASE_URL = "https://dauigqctmjsgixphumdj.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_o0kqomYKpdN7iBzoBK9B5w_qZYW7A9x";
-  /* ==================================================== */
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const fmt = n => Number(n || 0).toLocaleString("ko-KR") + "원";
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+let goodsCache = [];
+let activeTab = "bookings";
+let idleTimer = null;
 
-  const CAPACITY = 30;
-  const TIMES = ["14:00", "16:00", "18:00"];
-  const STATUS = { booked: "예약 접수", checkedIn: "체크인 완료", cancelled: "취소됨" };
-  const KIND = { contact: "고객 문의", lesson: "레슨 문의" };
-  const IDLE_LIMIT = 30 * 60 * 1000;
-  let idleTimer = null;
-
-  function show(which) {
-    $("login").hidden = which !== "login";
-    $("dashboard").hidden = which !== "dashboard";
-  }
-
-  function cell(tag, value, className) {
-    const el = document.createElement(tag);
-    el.textContent = value;
-    if (className) el.className = className;
-    return el;
-  }
-
-  function button(label, handler, secondary = false) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = label;
-    if (secondary) b.className = "secondary";
-    b.addEventListener("click", handler);
-    return b;
-  }
-
-  function dateKST(offset = 0) {
-    return new Date(Date.now() + 9 * 3600000 + offset * 86400000).toISOString().slice(0, 10);
-  }
-
-  if (location.protocol === "file:" || !window.supabase || SUPABASE_KEY.includes("여기에")) {
-    show("login");
-    $("loginStatus").textContent = "Live Preview 주소(127.0.0.1)로 열고, 키 줄을 먼저 채워 주세요.";
-    $("loginForm").querySelector("button").disabled = true;
+async function checkAdminAndEnter() {
+  const { data: ok, error } = await sb.rpc("is_admin");
+  if (error || !ok) {
+    await sb.auth.signOut();
+    $("loginMsg").textContent = "이 계정은 관리자로 등록되어 있지 않습니다.";
     return;
   }
+  showApp();
+}
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-  $("date").value = dateKST(1);
+async function showApp() {
+  $("login").hidden = true;
+  $("app").hidden = false;
+  const { data } = await sb.auth.getUser();
+  $("who").textContent = data.user ? data.user.email : "";
+  $("bdate").value = today();
+  $("sdate").value = today();
+  $("stime").replaceChildren(...TIMES.map(t => new Option(t, t)));
+  resetIdle();
+  startLive();
+  await loadGoodsCache();
+  loadTab(activeTab);
+}
 
-  /* ---------- 로그인과 권한 ---------- */
-
-  async function enter() {
-    const { data: { session } } = await sb.auth.getSession();
-    if (!session) { show("login"); return; }
-
-    // 로그인은 됐어도 admins 표에 없으면 데이터가 보이지 않도록 한 번 더 확인합니다.
-    const { data: isAdmin, error } = await sb.rpc("is_admin");
-    if (error || !isAdmin) {
-      await sb.auth.signOut();
-      show("login");
-      $("loginStatus").textContent = "이 계정은 관리자로 등록되어 있지 않습니다.";
-      return;
-    }
-
-    $("who").textContent = session.user.email;
-    show("dashboard");
-    startIdleTimer();
-    await loadAll();
-  }
-
-  $("loginForm").addEventListener("submit", async event => {
-    event.preventDefault();
-    $("loginStatus").textContent = "확인 중입니다...";
-    const { error } = await sb.auth.signInWithPassword({
-      email: $("loginEmail").value.trim(),
-      password: $("loginPassword").value
-    });
-    $("loginPassword").value = "";
-    if (error) {
-      $("loginStatus").textContent = "이메일 또는 비밀번호가 맞지 않습니다.";
-      return;
-    }
-    $("loginStatus").textContent = "";
-    await enter();
+$("loginBtn").onclick = async () => {
+  $("loginMsg").textContent = "";
+  const { error } = await sb.auth.signInWithPassword({
+    email: $("lemail").value.trim(),
+    password: $("lpw").value
   });
+  if (error) { $("loginMsg").textContent = "이메일 또는 비밀번호가 맞지 않습니다."; return; }
+  await checkAdminAndEnter();
+};
+$("lpw").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
 
-  async function logout() {
-    clearTimeout(idleTimer);
-    await sb.auth.signOut();
-    $("who").textContent = "";
-    $("found").replaceChildren();
-    $("metrics").replaceChildren();
-    $("bookings").replaceChildren();
-    $("inquiries").replaceChildren();
-    $("status").textContent = "";
-    show("login");
-  }
+sb.auth.getSession().then(({ data }) => { if (data.session) checkAdminAndEnter(); });
 
-  function startIdleTimer() {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(async () => {
-      await logout();
-      $("loginStatus").textContent = "30분 동안 操作이 없어 자동으로 로그아웃했습니다.";
-    }, IDLE_LIMIT);
-  }
-  ["click", "keydown", "touchstart"].forEach(name =>
-    document.addEventListener(name, () => { if (!$("dashboard").hidden) startIdleTimer(); }));
+async function logout() {
+  if (channel) sb.removeChannel(channel);
+  channel = null;
+  await sb.auth.signOut();
+  location.reload();
+}
+$("logout").onclick = logout;
 
-  $("logoutBtn").addEventListener("click", logout);
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => { alert("30분 동안 조작이 없어 자동 로그아웃됩니다."); logout(); }, 30 * 60 * 1000);
+}
+["click", "keydown", "mousemove"].forEach(ev =>
+  document.addEventListener(ev, () => { if (!$("app").hidden) resetIdle(); }));
 
-  /* ---------- 데이터 불러오기 ---------- */
-
-  async function loadBookings() {
-    const { data, error } = await sb.from("bookings")
-      .select("id, show_date, show_time, qty, email, status")
-      .eq("show_date", $("date").value)
-      .order("show_time");
-    if (error) throw error;
-    return data;
-  }
-
-  function renderMetrics(rows) {
-    $("metrics").replaceChildren(...TIMES.map(time => {
-      const active = rows.filter(r => r.show_time === time && r.status !== "cancelled");
-      const people = active.reduce((sum, r) => sum + r.qty, 0);
-      const checked = active.filter(r => r.status === "checkedIn")
-        .reduce((sum, r) => sum + r.qty, 0);
-      const box = document.createElement("div");
-      box.append(
-        cell("strong", `${time} (한국 시간)`),
-        cell("span", `${people}명 예약 · ${Math.max(0, CAPACITY - people)}자리 남음`),
-        cell("span", `체크인 ${checked}명`, "muted")
-      );
-      return box;
-    }));
-  }
-
-  function bookingCard(b) {
-    const card = cell("article", "", "card");
-    card.append(
-      cell("strong", b.id),
-      cell("p", `${b.show_date} ${b.show_time} · ${b.qty}명 · ${STATUS[b.status] || b.status}`)
-    );
-
-    const emailLine = cell("p", `이메일: ${b.email}`, "muted");
-    emailLine.hidden = true;
-    const reveal = button("이메일 보기", () => {
-      emailLine.hidden = !emailLine.hidden;
-      reveal.textContent = emailLine.hidden ? "이메일 보기" : "이메일 숨기기";
-    }, true);
-    card.append(emailLine);
-
-    const actions = cell("div", "", "actions");
-    actions.append(reveal);
-    if (b.status === "booked") {
-      actions.append(
-        button("체크인", () => changeStatus(b.id, "checkedIn")),
-        button("예약 취소", () => changeStatus(b.id, "cancelled"), true)
-      );
-    }
-    card.append(actions);
-    return card;
-  }
-
-  async function changeStatus(id, next) {
-    if (next === "cancelled" &&
-        !confirm(`예약 ${id}을(를) 취소로 바꿀까요?\n좌석이 되돌아가며, 이 화면에서는 환불이 처리되지 않습니다.`)) {
-      return;
-    }
-    // 아직 booked 상태인 예약만 바꿉니다. 이미 처리된 예약은 바뀌지 않습니다.
-    const { data, error } = await sb.from("bookings")
-      .update({ status: next }).eq("id", id).eq("status", "booked").select("id");
-    if (error || !data || !data.length) {
-      $("status").textContent = "변경하지 못했어요. 이미 처리된 예약인지 확인해 주세요.";
-    } else {
-      $("status").textContent = next === "checkedIn" ? "체크인 처리했어요." : "예약을 취소 상태로 바꿨어요.";
-    }
-    $("found").replaceChildren();
-    $("bookingId").value = "";
-    await loadAll();
-  }
-
-  async function findBooking(event) {
-    event.preventDefault();
-    const code = $("bookingId").value.trim().toUpperCase();
-    $("found").replaceChildren();
-    if (!/^OG-[A-Z0-9]{12}$/.test(code)) {
-      $("status").textContent = "예약 번호 형식이 맞지 않아요. OG-로 시작하는 번호를 입력하세요.";
-      return;
-    }
-    const { data, error } = await sb.from("bookings")
-      .select("id, show_date, show_time, qty, email, status")
-      .eq("id", code).maybeSingle();
-    if (error) {
-      $("status").textContent = "예약을 찾지 못했어요. 인터넷 연결을 확인해 주세요.";
-      return;
-    }
-    if (!data) {
-      $("status").textContent = "해당 예약 번호를 찾을 수 없어요.";
-      return;
-    }
-    $("status").textContent = "";
-    $("found").append(bookingCard(data));
-  }
-
-  async function loadInquiries() {
-    const { data, error } = await sb.from("inquiries")
-      .select("id, kind, email, message, reply, created_at")
-      .order("created_at", { ascending: false });
-    if (error) throw error;
-
-    $("inquiries").replaceChildren();
-    if (!data.length) {
-      $("inquiries").append(cell("p", "등록된 문의가 없어요.", "muted"));
-      return;
-    }
-    for (const i of data) {
-      const card = cell("article", "", "card");
-      card.append(
-        cell("strong", `${KIND[i.kind] || i.kind} · ${i.reply ? "답변 완료" : "답변 대기"}`),
-        cell("p", i.email, "muted"),
-        cell("p", i.message)
-      );
-      const form = cell("div", "", "replyForm");
-      const textarea = document.createElement("textarea");
-      textarea.value = i.reply || "";
-      textarea.maxLength = 1000;
-      textarea.setAttribute("aria-label", "답변");
-      const save = button("답변 저장", async () => {
-        const reply = textarea.value.trim();
-        if (!reply) return;
-        const { data: saved, error: saveError } = await sb.from("inquiries")
-          .update({ reply }).eq("id", i.id).select("id");
-        if (saveError || !saved || !saved.length) {
-          $("status").textContent = "답변을 저장하지 못했어요.";
-          return;
-        }
-        $("status").textContent = "답변을 저장했어요. 이메일은 발송되지 않으니 필요하면 직접 연락해 주세요.";
-        await loadInquiries();
-      });
-      form.append(textarea, save);
-      card.append(form);
-      $("inquiries").append(card);
-    }
-  }
-
-  async function loadAll() {
-    try {
-      const rows = await loadBookings();
-      renderMetrics(rows);
-      $("bookings").replaceChildren();
-      if (!rows.length) {
-        $("bookings").append(cell("p", "이 날짜에는 예약이 없어요.", "muted"));
-      }
-      rows.forEach(row => $("bookings").append(bookingCard(row)));
-      await loadInquiries();
-    } catch {
-      $("status").textContent = "데이터를 불러오지 못했어요. 인터넷 연결과 로그인 상태를 확인해 주세요.";
-    }
-  }
-
-  $("date").addEventListener("change", loadAll);
-  $("refreshBtn").addEventListener("click", loadAll);
-  $("searchForm").addEventListener("submit", findBooking);
-
-  await enter();
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll("section[data-tab]").forEach(s => s.hidden = s.dataset.tab !== b.dataset.tab);
+  activeTab = b.dataset.tab;
+  loadTab(activeTab);
 });
+
+function loadTab(t) {
+  const fn = { bookings: loadBookings, seats: loadSeats, goods: loadGoods, inquiries: loadInquiries, settings: loadSettings }[t];
+  if (fn) fn();
+}
+
+async function loadGoodsCache() {
+  const { data } = await sb.from("goods").select("*").order("id");
+  goodsCache = data || [];
+}
+
+/* ---------- 예약 조회·체크인 ---------- */
+let bookingRequest = 0;
+async function loadBookings() {
+  const request = ++bookingRequest;
+  const list = $("blist");
+  list.replaceChildren(make("p", "불러오는 중..."));
+  const q = $("bsearch").value.trim().toUpperCase();
+  let query = sb.from("bookings").select("*").order("show_time").order("created_at");
+  if (q) {
+    if (!/^OG-[A-Z0-9]{12}$/.test(q)) {
+      list.replaceChildren(make("p", "예약 번호는 OG-로 시작하는 12자리 영문·숫자입니다.", "err"));
+      return;
+    }
+    query = query.eq("id", q);
+  } else {
+    query = query.eq("show_date", $("bdate").value);
+  }
+  const { data, error } = await query;
+  if (request !== bookingRequest) return;
+  if (error) { list.replaceChildren(make("p", "조회 실패: " + error.message, "err")); return; }
+  if (!data.length) { list.replaceChildren(make("p", "예약이 없습니다.")); return; }
+  list.replaceChildren(...data.map(bookingCard));
+}
+
+function bookingCard(b) {
+  const card = make("div", "", "card");
+  const st = { booked: "예약 접수", checkedIn: "체크인 완료", cancelled: "취소됨" }[b.status] || b.status;
+  card.append(make("strong", b.id));
+  card.append(make("div", `${b.show_date} ${b.show_time} · 좌석 ${(b.seats || []).join(", ")} · ${b.qty}석`));
+  card.append(make("div", `상태: ${st}`));
+  const gs = Object.entries(b.goods || {}).filter(([, q]) => q > 0).map(([k, q]) => {
+    const g = goodsCache.find(x => String(x.id) === k);
+    return `${g ? g.name_ko : "상품" + k} ${q}개`;
+  });
+  card.append(make("div", `티켓 ${fmt(b.ticket_total)} · 굿즈 ${gs.length ? gs.join(", ") + " (" + fmt(b.goods_total) + ")" : "없음"}`));
+
+  const mail = make("button", "이메일 보기");
+  const mailSpan = make("span", "");
+  mail.onclick = () => { mailSpan.textContent = " " + b.email; mail.remove(); };
+  card.append(mail, mailSpan);
+
+  if (b.status === "booked") {
+    const c = make("button", "체크인", "checkin");
+    c.onclick = () => changeStatus(b.id, "checkedIn");
+    card.append(c);
+  }
+  if (b.status !== "cancelled") {
+    const x = make("button", "예약 취소", "cancel");
+    x.onclick = () => { if (confirm("이 예약을 취소할까요? 좌석과 매출 집계에서 제외됩니다.")) changeStatus(b.id, "cancelled"); };
+    card.append(x);
+  }
+  return card;
+}
+
+async function changeStatus(id, status) {
+  let q = sb.from("bookings").update({ status }).eq("id", id);
+  if (status === "checkedIn") q = q.eq("status", "booked");
+  const { error } = await q;
+  if (error) { alert("처리 실패: " + error.message); return; }
+  loadBookings();
+}
+
+$("bdate").onchange = loadBookings;
+$("bsearchBtn").onclick = loadBookings;
+$("bsearch").addEventListener("keydown", e => { if (e.key === "Enter") loadBookings(); });
+
+/* ---------- 회차별 좌석 ---------- */
+let seatRequest = 0;
+async function loadSeats() {
+  const request = ++seatRequest;
+  const grid = $("grid"), info = $("slist");
+  grid.replaceChildren();
+  info.replaceChildren();
+  const { data, error } = await sb.from("bookings").select("id, seats, status")
+    .eq("show_date", $("sdate").value).eq("show_time", $("stime").value).neq("status", "cancelled");
+  if (request !== seatRequest) return;
+  if (error) { info.append(make("p", "조회 실패: " + error.message, "err")); return; }
+  const map = {};
+  (data || []).forEach(b => (b.seats || []).forEach(s => map[s] = b));
+  SEATS.forEach(s => {
+    const c = make("div", s, "seat");
+    if (map[s]) { c.classList.add("taken"); c.title = map[s].id; }
+    grid.append(c);
+  });
+  const cnt = Object.keys(map).length;
+  info.append(make("p", `판매 ${cnt}석 / 잔여 ${SEATS.length - cnt}석`));
+  (data || []).forEach(b => info.append(make("div", `${(b.seats || []).join(", ")} · ${b.id}`)));
+}
+$("sdate").onchange = loadSeats;
+$("stime").onchange = loadSeats;
+
+/* ---------- 굿즈·매출 ---------- */
+async function loadGoods() {
+  await loadGoodsCache();
+  const { data: bks, error } = await sb.from("bookings").select("ticket_total, goods, goods_total").neq("status", "cancelled");
+  if (error) { $("gsum").textContent = "조회 실패: " + error.message; return; }
+  const sold = {};
+  let ticketSum = 0, goodsSum = 0;
+  (bks || []).forEach(b => {
+    ticketSum += b.ticket_total || 0;
+    goodsSum += b.goods_total || 0;
+    Object.entries(b.goods || {}).forEach(([k, q]) => sold[k] = (sold[k] || 0) + q);
+  });
+  $("gsum").textContent = `티켓 매출 ${fmt(ticketSum)} + 굿즈 매출 ${fmt(goodsSum)} = 합계 ${fmt(ticketSum + goodsSum)}`;
+
+  const t = $("gtable");
+  t.replaceChildren();
+  const head = make("tr");
+  ["상품", "현재 가격", "재고", "판매", "잔여", "판매 여부"].forEach(h => head.append(make("th", h)));
+  t.append(head);
+  goodsCache.forEach(g => {
+    const s = sold[g.id] || 0;
+    const tr = make("tr");
+    [g.name_ko, fmt(g.price), g.stock, s, Math.max(0, g.stock - s), g.active ? "판매중" : "중지"]
+      .forEach(v => tr.append(make("td", String(v))));
+    if (!g.active) tr.classList.add("off");
+    t.append(tr);
+  });
+  if (!$("gedit").querySelector('[data-dirty="true"], [data-pending="true"], [data-busy="true"]')) renderGoodsEdit();
+}
+
+function renderGoodsEdit() {
+  const box = $("gedit");
+  box.replaceChildren();
+  const input = (v, type) => { const i = document.createElement("input"); i.value = v; if (type) i.type = type; return i; };
+  goodsCache.forEach(g => {
+    const row = make("div", "", "row");
+    row.oninput = e => { if (e.target.type !== "file") row.dataset.dirty = "true"; };
+    const name = input(g.name_ko, "text");
+    name.style.width = "180px";
+    const price = input(g.price, "number");
+    price.style.width = "90px";
+    const stock = input(g.stock, "number");
+    stock.style.width = "80px";
+    const act = document.createElement("input");
+    act.type = "checkbox";
+    act.checked = g.active;
+    const lb = document.createElement("label");
+    lb.append(act, "판매중");
+    const save = make("button", "저장");
+    save.onclick = async () => {
+      const { error } = await sb.rpc("admin_update_goods", {
+        p_id: g.id,
+        p_name_ko: name.value.trim(),
+        p_price: Number(price.value),
+        p_stock: Number(stock.value),
+        p_active: act.checked
+      });
+      if (error) { alert("저장 실패: " + error.message); return; }
+      row.dataset.dirty = "false";
+      save.textContent = "저장 완료";
+      setTimeout(() => save.textContent = "저장", 1800);
+      loadGoods();
+    };
+    const field = (title, el) => { const label = make("label", title); label.append(el); return label; };
+    row.append(make("span", "#" + g.id), field("상품명", name), field("가격(원)", price), field("재고", stock), lb, save, photoTools(g));
+    box.append(row);
+  });
+}
+
+/* ---------- 문의 답변 ---------- */
+// 문의 유형과 언어별 접수 문구, 빠른 답변
+const languages = {ko:"한국어",en:"English","zh-Hans":"简体中文","zh-Hant":"繁體中文",ja:"日本語"};
+const examples = {
+  ko: [
+    "수업을 문의해 주셔서 감사합니다. 내용을 확인한 뒤 이 페이지에 답변을 남기겠습니다.",
+    "우리 가락에 문의해 주셔서 감사합니다. 내용을 확인한 뒤 이 페이지에 답변을 남기겠습니다.",
+    "희망 일정", "안녕하세요. 희망 악기와 수업 가능한 요일, 시간대를 알려주시면 일정을 확인해 드리겠습니다.",
+    "예약 방법", "안녕하세요. 공연 예약 메뉴에서 날짜와 회차를 선택하고, 좌석을 지정한 뒤 예약을 진행해 주세요."
+  ],
+  en: [
+    "Thank you for asking about lessons. We'll review your message and reply on this page.",
+    "Thank you for contacting Our Garak. We'll review your message and reply on this page.",
+    "Schedule", "Which instrument would you like to learn? Please let us know your preferred days and times so we can check availability.",
+    "Booking", "Open Booking, choose a date and show time, then select your seats to continue."
+  ],
+  "zh-Hans": [
+    "感谢您咨询课程。我们会查看您的留言并在本页回复。",
+    "感谢您联系 Our Garak。我们会查看您的留言并在本页回复。",
+    "课程时间","请告诉我们您想学的乐器以及方便上课的日期和时间，我们会为您确认安排。",
+    "预订方法","请在预订页面选择日期、场次和座位，然后继续预订。"
+  ],
+  "zh-Hant": [
+    "感謝您詢問課程。我們會查看您的留言並在本頁回覆。",
+    "感謝您聯絡 Our Garak。我們會查看您的留言並在本頁回覆。",
+    "課程時間","請告訴我們您想學的樂器以及方便上課的日期和時間，我們會為您確認安排。",
+    "預訂方式","請在預訂頁面選擇日期、場次與座位，然後繼續預訂。"
+  ],
+  ja: [
+    "レッスンのお問い合わせを受け付けました。内容を確認後、このページでお返事します。",
+    "お問い合わせありがとうございます。内容を確認後、このページでお返事します。",
+    "希望日時","ご希望の楽器と、受講可能な曜日・時間帯をお知らせください。空き状況を確認いたします。",
+    "予約方法","予約ページで日付と公演時間を選び、座席を指定してお進みください。"
+  ]
+};
+const langOptions = () => Object.entries(languages).map(([code,label]) => new Option(label,code));
+$("cfgLang").replaceChildren(...langOptions());
+function settingFor(rows,kind,locale) {
+  const existing = rows.find(r => r.kind === kind && r.locale === locale);
+  if (existing) return existing;
+  const ex = examples[locale], i = kind === "lesson" ? 0 : 1;
+  return {kind,locale,enabled:false,receipt:ex[i],templates:[{title:ex[2+i*2],body:ex[3+i*2]}]};
+}
+let settingsCache;
+async function fetchSettings() {
+  const {data,error} = await sb.from("inquiry_settings").select("kind,locale,enabled,receipt,templates");
+  if (error) throw error;
+  return data;
+}
+function quickReplies(rows,kind,ta) {
+  const tools = make("div","","quick");
+  const language = make("select");
+  language.setAttribute("aria-label","빠른 답변 언어");
+  language.append(...langOptions());
+  function refresh(){
+    tools.replaceChildren(make("span","빠른 답변","hint"),language);
+    const options = settingFor(rows,kind,language.value).templates;
+    if(!options.length) tools.append(make("span","등록된 템플릿이 없습니다.","hint"));
+    for(const item of options){
+      const button = make("button",item.title);
+      button.title = item.body;
+      button.onclick = () => {
+        if(ta.value.trim() && ta.value !== item.body && !confirm("작성 중인 답변을 이 문구로 바꿀까요?")) return;
+        ta.value = item.body;
+        ta.oninput();
+        ta.focus();
+      };
+      tools.append(button);
+    }
+  }
+  language.onchange = refresh;
+  refresh();
+  return tools;
+}
+const cfgDrafts = new Map();
+const cfgKey = () => $("cfgKind").value + "/" + $("cfgLang").value;
+function previewReceipt(){
+  $("cfgBadge").textContent = "손님 화면 미리보기 · " + ($("cfgEnabled").checked ? "사용" : "꺼짐");
+  $("cfgPreview").textContent = $("cfgText").value.trim() || "접수 문구를 입력하세요.";
+}
+function readConfig(){
+  return {kind:$("cfgKind").value,locale:$("cfgLang").value,enabled:$("cfgEnabled").checked,
+    receipt:$("cfgText").value.trim(),templates:[...$("cfgRows").children].map(row => ({
+      title:row.querySelector("input").value.trim(),body:row.querySelector("textarea").value.trim()
+    }))};
+}
+function changedConfig(){
+  cfgDrafts.set(cfgKey(),readConfig());
+  $("cfgMsg").textContent = "저장 전";
+  previewReceipt();
+}
+function addTemplate(item){
+  const row = make("div","","card template-row");
+  const title = make("input"), body = make("textarea"), del = make("button","삭제","cancel");
+  title.placeholder = "버튼 이름";
+  body.placeholder = "답변 문구";
+  title.setAttribute("aria-label",title.placeholder);
+  body.setAttribute("aria-label",body.placeholder);
+  title.maxLength = 40;
+  body.maxLength = 1000;
+  title.required = body.required = true;
+  title.value = item.title;
+  body.value = item.body;
+  del.type = "button";
+  del.onclick = () => {
+    row.remove();
+    $("cfgAdd").disabled = false;
+    changedConfig();
+  };
+  row.append(title,body,del);
+  $("cfgRows").append(row);
+  $("cfgAdd").disabled = $("cfgRows").childElementCount >= 20;
+  return title;
+}
+function displayConfig(){
+  if(!settingsCache) return;
+  const draft = cfgDrafts.get(cfgKey());
+  const cfg = draft || settingFor(settingsCache,$("cfgKind").value,$("cfgLang").value);
+  $("cfgText").value = cfg.receipt;
+  $("cfgEnabled").checked = cfg.enabled;
+  $("cfgRows").replaceChildren();
+  $("cfgAdd").disabled = false;
+  cfg.templates.forEach(addTemplate);
+  $("cfgMsg").textContent = draft ? "저장 전" : "";
+  previewReceipt();
+}
+async function loadSettings(){
+  $("cfgForm").hidden = $("cfgRetry").hidden = true;
+  $("cfgStatus").textContent = "설정을 불러오는 중…";
+  try {
+    settingsCache = await fetchSettings();
+    displayConfig();
+    $("cfgForm").hidden = false;
+    $("cfgStatus").textContent = "";
+  } catch(e) {
+    $("cfgStatus").textContent = "설정 조회 실패 · " + e.message;
+    $("cfgRetry").hidden = false;
+  }
+}
+$("cfgRetry").onclick = loadSettings;
+$("cfgLang").onchange = $("cfgKind").onchange = displayConfig;
+$("cfgForm").oninput = changedConfig;
+$("cfgAdd").onclick = () => { addTemplate({title:"",body:""}).focus(); changedConfig(); };
+$("cfgForm").onsubmit = async e => {
+  e.preventDefault();
+  const cfg = readConfig(), key = cfgKey(), msg = $("cfgMsg");
+  if(cfg.enabled && !cfg.receipt) return msg.textContent = "접수 안내 문구를 입력하세요.";
+  if(cfg.templates.some(t => !t.title || !t.body)) return msg.textContent = "템플릿 이름과 내용을 입력하세요.";
+  const controls = [...$("cfgForm").elements,$("cfgKind"),$("cfgLang")].filter(el => !el.disabled);
+  controls.forEach(el => el.disabled = true);
+  msg.textContent = "저장 중…";
+  try {
+    const {error} = await sb.from("inquiry_settings").upsert(cfg,{onConflict:"kind,locale"}).select("kind").single();
+    if(error) throw error;
+    settingsCache = settingsCache.filter(x => x.kind !== cfg.kind || x.locale !== cfg.locale);
+    settingsCache.push(cfg);
+    cfgDrafts.delete(key);
+    msg.textContent = "저장 완료";
+  } catch(err) { msg.textContent = "저장 실패 · " + err.message; }
+  finally { controls.forEach(el => el.disabled = false); }
+};
+
+let inquiryKind = "lesson";
+let inquiryRequest = 0;
+const replyDrafts = new Map();
+const inquiryButtons = document.querySelectorAll(".inquiry-switch button");
+inquiryButtons.forEach(button => {
+  button.onclick = () => {
+    inquiryKind = button.dataset.kind;
+    inquiryButtons.forEach(el => el.setAttribute("aria-pressed", String(el === button)));
+    loadInquiries();
+  };
+});
+
+async function loadInquiries() {
+  const request = ++inquiryRequest;
+  const templates = fetchSettings().catch(() => null);
+  const kind = inquiryKind === "lesson" ? "수업 문의" : "일반 문의";
+  const box = $("ilist");
+  box.replaceChildren(make("p", kind + " 불러오는 중…"));
+  const { data, error } = await sb.from("inquiries").select("*")
+    .eq("kind", inquiryKind).order("created_at", { ascending: false }).limit(100);
+  const rows = await templates;
+  if (request !== inquiryRequest) return;
+  box.replaceChildren();
+  if (error) { box.append(make("p", "조회 실패: " + error.message, "err")); return; }
+  if (!data.length) { box.append(make("p", kind + "가 없습니다.")); return; }
+  data.forEach(q => {
+    const card = make("div", "", "card");
+
+    card.append(make("strong", `${kind} · ${String(q.created_at).slice(0, 16).replace("T", " ")}`));
+    card.append(make("p", q.message));
+    const ta = document.createElement("textarea");
+    ta.maxLength = 1000;
+    ta.setAttribute("aria-label", kind + " 답변");
+    ta.value = replyDrafts.get(q.id) ?? q.reply ?? "";
+    ta.oninput = () => replyDrafts.set(q.id, ta.value);
+    const mail = make("button", "이메일 보기");
+    const ms = make("span", "");
+    mail.onclick = () => { ms.textContent = " " + q.email; mail.remove(); };
+    const save = make("button", "답변 저장");
+    save.onclick = async () => {
+      const draft = ta.value;
+      save.disabled = true;
+      const { error } = await sb.from("inquiries").update({ reply: draft.trim() }).eq("id", q.id);
+      save.disabled = false;
+      if (!error && replyDrafts.get(q.id) === draft) replyDrafts.delete(q.id);
+      if (error) { alert("저장 실패: " + error.message); return; }
+      alert("답변이 저장되었습니다.");
+    };
+    card.append(rows ? quickReplies(rows,q.kind,ta) : make("p","빠른 답변을 불러오지 못했습니다. 직접 작성할 수 있어요.","hint"));
+    card.append(ta, mail, ms, save);
+    box.append(card);
+  });
+}
+let channel, refreshTimer;
+const pending = new Map();
+function renderAlerts(){
+  const n = pending.size;
+  document.title = n ? '(' + n + ') 새 예약 · Our Garak' : 'Our Garak · 운영 화면';
+  $("alerts").hidden = !n;
+  $("count").textContent = '새 예약 ' + n + '건';
+  $("recent").replaceChildren();
+  for(const [id,label] of [...pending].reverse().slice(0,5)){
+    const btn = make('button', label + ' 보기 →');
+    btn.onclick = () => {
+      pending.delete(id);
+      renderAlerts();
+      $("bsearch").value = id;
+      document.querySelector('nav [data-tab="bookings"]').click();
+    };
+    $("recent").append(btn);
+  }
+}
+$("clearAlerts").onclick = () => { pending.clear(); renderAlerts(); };
+function refreshList(){
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    if ($("app").hidden) return;
+    if (activeTab === 'bookings' && !$("bsearch").value.trim()) loadBookings();
+    if (activeTab === 'seats') loadSeats();
+  }, 400);
+}
+function startLive(){
+  if(channel) sb.removeChannel(channel);
+  $("retry").hidden = true;
+  $("live").textContent = '예약 알림 연결 중…';
+  const current = sb.channel('admin-bookings-' + Date.now());
+  channel = current;
+  current.on('postgres_changes', {event:'*',schema:'public',table:'bookings'}, e => {
+    if(channel !== current || $("app").hidden) return;
+    const b = e.new;
+    if(e.eventType === 'INSERT' && b.status !== 'cancelled'){
+      pending.set(b.id,b.show_date + ' · ' + b.show_time + ' · ' + b.qty + '명');
+      renderAlerts();
+    } else if(b?.status === 'cancelled' && pending.delete(b.id)) renderAlerts();
+    refreshList();
+  }).subscribe(status => {
+    if(channel !== current) return;
+    const ok = status === 'SUBSCRIBED';
+    $("live").dataset.ok = String(ok);
+    $("live").textContent = ok ? '● 실시간 예약 알림 켜짐' : '알림 연결 끊김 · 예약 목록을 다시 조회해 주세요.';
+    $("retry").hidden = ok;
+    if(ok) refreshList();
+  });
+}
+$("retry").onclick = startLive;
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden && channel) refreshList();
+});
+async function preparePhoto(file){
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 10485760)
+    throw Error('10MB 이하의 JPG, PNG, WebP 사진을 선택하세요.');
+  const img = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1,1280 / Math.max(img.width,img.height));
+    canvas.width = Math.max(1,Math.round(img.width * scale));
+    canvas.height = Math.max(1,Math.round(img.height * scale));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    for(const quality of [.86,.72,.55]){
+      const blob = await new Promise(resolve => canvas.toBlob(resolve,'image/webp',quality));
+      if(blob?.type === 'image/webp' && blob.size <= 1048576) return blob;
+    }
+    throw Error('더 작은 사진으로 다시 시도하세요.');
+  } finally { img.close(); }
+}
+
+function photoTools(g){
+  const box = make('div','','photo-tools');
+  const preview = make('img'), picker = make('input');
+  preview.alt = g.name_ko + ' 사진';
+  picker.type = 'file';
+  picker.accept = 'image/jpeg,image/png,image/webp';
+  picker.hidden = true;
+  const choose = make('button','사진 선택');
+  const publish = make('button','사진 등록','publish');
+  const cancel = make('button','선택 취소');
+  const hide = make('button','사진 내리기');
+  const msg = make('span','','hint');
+  msg.setAttribute('role','status');
+  let photo, url, uploaded;
+  function display(){
+    const src = url || g.image_url;
+    preview.hidden = !src;
+    if(src) preview.src = src;
+    else preview.removeAttribute('src');
+    publish.hidden = cancel.hidden = !photo;
+    hide.hidden = !!photo || !g.image_url;
+    choose.textContent = g.image_url ? '사진 교체' : '사진 선택';
+    box.dataset.pending = String(!!photo);
+  }
+  function reset(){
+    if(url) URL.revokeObjectURL(url);
+    url = photo = uploaded = null;
+    msg.textContent = '';
+    display();
+  }
+  function busy(state){
+    box.dataset.busy = String(state);
+    for(const el of [choose,publish,cancel,hide]) el.disabled = state;
+  }
+  choose.onclick = () => picker.click();
+  cancel.onclick = reset;
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    if(!file) return;
+    picker.value = '';
+    reset();
+    busy(true);
+    try {
+      photo = await preparePhoto(file);
+      url = URL.createObjectURL(photo);
+      display();
+      msg.textContent = '미리보기 · ' + Math.ceil(photo.size / 1024) + ' KB · 아직 공개되지 않았어요.';
+    } catch(e){ msg.textContent = '사진을 읽지 못했습니다. ' + e.message; }
+    finally { busy(false); }
+  };
+  async function savePhoto(remove){
+    busy(true);
+    msg.textContent = '저장 중…';
+    try {
+      if(!remove && !uploaded){
+        const path = g.id + '/' + crypto.randomUUID() + '.webp';
+        const {error} = await sb.storage.from('garak-goods').upload(path,photo,{contentType:'image/webp'});
+        if(error) throw error;
+        uploaded = path;
+      }
+      const {data,error} = await sb.rpc('admin_set_goods_photo',{p_id:g.id,p_path:remove ? null : uploaded});
+      if(error) throw error;
+      g.image_url = data;
+      reset();
+      msg.textContent = remove ? '상품에서 사진을 내렸습니다.' : '사진 등록 완료 · 손님용 굿즈 페이지를 새로고침하면 보입니다.';
+    } catch(e){ msg.textContent = '저장 실패 · ' + e.message; }
+    finally { busy(false); }
+  }
+  publish.onclick = () => savePhoto(false);
+  hide.onclick = () => {
+    if(confirm('상품에서 사진을 내릴까요? 저장소의 파일과 기존 공개 링크는 유지됩니다.')) savePhoto(true);
+  };
+  box.append(preview,picker,choose,publish,cancel,hide,msg);
+  display();
+  return box;
+}
 </script>
 </body>
 </html>
