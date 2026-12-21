@@ -370,6 +370,16 @@ header .brand {
 .qr-box { margin: 8px 0; }
 .reply { white-space: pre-wrap; overflow-wrap: anywhere; }
 #receipt { background:#eef2eb; border:0; border-left:3px solid #29554b; padding:16px; }
+
+.booking fieldset { min-width:0; }
+.contact-fields, .lookup { display:grid; gap:8px; }
+.contact-fields input, .lookup input, #email { width:100%; min-width:0; padding:9px; border:1px solid var(--line); border-radius:5px; }
+.manage { margin-bottom:22px; padding:16px; background:#eef1ea; }
+.manage summary { cursor:pointer; color:#29554b; font-weight:600; }
+.lookup { max-width:480px; margin-top:16px; }
+#seatTools { display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+#seatTools button, #lookup button { background:#29554b; }
+#seatPrompt { padding:22px; background:#eef1ea; text-align:center; }
 </style>
 </head>
 <body>
@@ -393,7 +403,7 @@ header .brand {
   </div>
 </header>
 
-<div class="hero">
+<div class="hero" hidden>
   <svg class="landscape" viewBox="0 0 1440 560" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="mist" x2="0" y2="1">
@@ -426,7 +436,7 @@ header .brand {
 
 <main class="wrap">
 
-  <section class="page" data-page="home">
+  <section class="page" data-page="home" hidden>
     <nav class="index">
       <a href="?page=booking"><small>01</small><span data-t="navBooking">예약</span></a>
       <a href="?page=lessons"><small>02</small><span data-t="navLessons">수업</span></a>
@@ -446,22 +456,38 @@ header .brand {
       <p data-t="bookingNotice">테스트 기간에는 실제 예약이 저장됩니다.</p>
     </div>
 
+    <details class="manage">
+      <summary data-t="manage"></summary>
+      <form id="lookup" class="lookup">
+        <label for="ref" data-t="bookingNo"></label><input id="ref" required placeholder="OG-…" maxlength="30">
+        <label for="refEmail" data-t="labelEmail"></label><input type="email" id="refEmail" required>
+        <label for="refPhone" data-t="phone"></label><input type="tel" id="refPhone" required maxlength="30">
+        <button data-t="find"></button>
+      </form>
+      <p id="found" role="status"></p>
+      <button id="cancelMine" hidden data-t="cancelBooking"></button>
+    </details>
     <div class="booking">
       <div class="stack">
         <fieldset>
           <legend data-t="legendDate">1. 날짜와 회차</legend>
           <label for="date" data-t="labelDate">날짜</label>
           <input type="date" id="date">
-          <label for="time" data-t="labelTime">상영 시간 (한국 시간)</label>
+          <label for="time" data-t="labelTime">공연 시간 (한국 시간)</label>
           <select id="time"></select>
         </fieldset>
 
         <fieldset>
           <legend data-t="legendSeat">2. 좌석 선택 (1석 150,000원)</legend>
+          <p id="seatPrompt" role="status"></p>
+          <div id="seatMap" hidden>
+          <div id="seatTools"><label for="party" data-t="party"></label><select id="party"></select><button id="adjacent" data-t="adjacent"></button></div>
+          <div id="blockMsg" role="status"></div>
           <div class="stage" data-t="stage">무대</div>
           <div class="seats" id="seats"></div>
           <p><span data-t="picked">선택한 좌석</span>: <span id="picked">-</span></p>
           <p class="notice" data-t="seatNotice">회색 취소선 좌석은 이미 예약되어 선택할 수 없습니다.</p>
+          </div>
         </fieldset>
       </div>
 
@@ -477,6 +503,11 @@ header .brand {
 
         <fieldset>
           <legend data-t="legendConfirm">4. 예약 확인</legend>
+          <div class="contact-fields">
+            <label for="guest" data-t="guest"></label><input id="guest" required maxlength="80" autocomplete="name">
+            <label for="phone" data-t="phone"></label><input id="phone" type="tel" required maxlength="30" autocomplete="tel">
+            <small data-t="contactHint"></small>
+          </div>
           <label for="email" data-t="labelEmail">이메일</label>
           <input type="email" id="email" placeholder="example@email.com">
           <div class="total">
@@ -525,7 +556,7 @@ header .brand {
   <section class="page" data-page="contact" hidden>
     <div class="heading">
       <h1 data-t="contactTitle">문의하기</h1>
-      <p data-t="lessonsBody">국악 수업이나 공연에 대해 궁금한 점을 남겨 주세요. 확인 후 입력하신 이메일로 답변드리겠습니다.</p>
+      <p data-t="privacyHint">국악 수업이나 공연에 대해 궁금한 점을 남겨 주세요. 확인 후 입력하신 이메일로 답변드리겠습니다.</p>
     </div>
 
     <div class="contact-card">
@@ -564,6 +595,26 @@ header .brand {
   </section>
 
 </main>
+<script>
+// 외부 라이브러리나 상품 요청을 기다리지 않고 공유 링크의 화면부터 표시한다.
+const PAGES = ["home", "booking", "lessons", "merch", "contact"];
+function displayRoute() {
+  const query = new URLSearchParams(location.search);
+  let p = query.get("page");
+  if (!PAGES.includes(p)) p = "home";
+  document.querySelectorAll("section.page").forEach(s => s.hidden = s.dataset.page !== p);
+  document.querySelectorAll("#nav a").forEach(a => {
+    if (a.dataset.nav === p) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  document.querySelector(".hero").hidden = p !== "home";
+  if (p === "contact") {
+    document.getElementById("kind").value = query.get("kind") === "lesson" ? "lesson" : "contact";
+  }
+  return p;
+}
+displayRoute();
+</script>
 
 <footer class="wrap" data-t="footer">Our Garak</footer>
 
@@ -579,7 +630,6 @@ const PRICE = 150000;
 const DEMO_RATE = 1500;
 const TIMES = ["14:00", "16:00", "18:00"];
 const SEATS = ["A","B","C","D","E"].flatMap(r => [1,2,3,4,5,6].map(c => r + c));
-const PAGES = ["home", "booking", "lessons", "merch", "contact"];
 const LANG_CODE = { ko: "ko", en: "en", "zh-Hans": "zh", "zh-Hant": "zh", ja: "ja" };
 
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
@@ -591,7 +641,7 @@ const T = {
     introTitle:"공연 소개", introBody:"한국 전통음악을 가까운 거리에서 듣는 공연입니다. 회차당 30석, 1시간 진행입니다.",
     infoBody:"좌석당 150,000원 · 공연 60분 · 회차당 30석 · 한국시간 기준",
     bookingTitle:"공연 예약", bookingNotice:"테스트 기간에는 실제 예약이 저장됩니다.",
-    legendDate:"1. 날짜와 회차", labelDate:"날짜", labelTime:"상영 시간 (한국 시간)", chooseTime:"회차를 고르세요", closedTag:" (마감)",
+    legendDate:"1. 날짜와 회차", labelDate:"날짜", labelTime:"공연 시간 (한국 시간)", chooseTime:"회차를 고르세요", closedTag:" (마감)",
     legendSeat:"2. 좌석 선택 (1석 150,000원)", stage:"무대", picked:"선택한 좌석", none:"없음",
     seatNotice:"회색 취소선 좌석은 이미 예약되어 선택할 수 없습니다.",
     goodsPhotos:"굿즈 사진 보기",
@@ -748,7 +798,118 @@ const T = {
     usdNote:"米ドルは1ドル=1,500ウォンでの概算です。" }
 };
 
-let lang = sessionStorage.getItem("garak-language") || "ko";
+Object.assign(T["ko"], {
+  "privacyHint": "이메일과 문의 내용은 문의 확인과 답변에 사용합니다.",
+  "lessonsBody": "국악의 장단을 손뼉으로 짚어 보고, 전통 악기의 소리와 가락을 익히는 수업입니다. 배우고 싶은 악기와 연주 경험을 남겨 주시면 수업 내용을 안내해 드립니다.",
+  "firstTime": "회차를 먼저 고르세요.",
+  "adjacent": "연석 선택",
+  "party": "인원",
+  "noBlock": "선택한 인원에 맞는 연석이 없습니다. 직접 선택해 주세요.",
+  "tooFew": "남은 좌석보다 인원이 많습니다.",
+  "guest": "예약자 이름",
+  "phone": "전화번호",
+  "contactHint": "이름과 연락처는 체크인과 예약 관련 연락에 사용합니다.",
+  "badContact": "이름과 전화번호(숫자 7~15자리)를 확인해 주세요.",
+  "manage": "내 예약 조회·취소",
+  "find": "예약 조회",
+  "cancelBooking": "예약 전체 취소",
+  "sure": "선택한 예약의 모든 좌석과 굿즈를 취소할까요?",
+  "missing": "예약 정보를 확인해 주세요. 전화번호 없이 예약한 경우 운영팀에 문의해 주세요.",
+  "booked": "예약 접수",
+  "cancelled": "취소 완료",
+  "checkedIn": "체크인 완료",
+  "loadingSeats": "좌석 확인 중…"
+});
+Object.assign(T["en"], {
+  "privacyHint": "We use your email and message to handle your inquiry.",
+  "lessonsBody": "Explore Korean rhythms through clapping and learn traditional instrumental melodies. Tell us your preferred instrument and experience.",
+  "firstTime": "Choose a show time first.",
+  "adjacent": "Select adjacent seats",
+  "party": "Group size",
+  "noBlock": "No connected seats available. Choose manually.",
+  "tooFew": "Not enough seats available.",
+  "guest": "Full name",
+  "phone": "Phone number",
+  "contactHint": "Contact details are used for check-in and booking updates.",
+  "badContact": "Check your name and phone (7–15 digits).",
+  "manage": "Find or cancel a booking",
+  "find": "Find booking",
+  "cancelBooking": "Cancel entire booking",
+  "sure": "Cancel all seats and goods in this booking?",
+  "missing": "Check your details. Contact us for bookings without a phone number.",
+  "booked": "Booked",
+  "cancelled": "Cancelled",
+  "checkedIn": "Checked in",
+  "loadingSeats": "Checking seats…"
+});
+Object.assign(T["zh-Hans"], {
+  "privacyHint": "邮箱和留言用于处理您的咨询。",
+  "lessonsBody": "拍手感受韩国传统节奏，学习传统乐器的旋律。请告诉我们想学的乐器和演奏经验。",
+  "firstTime": "请先选择场次。",
+  "adjacent": "选择连座",
+  "party": "人数",
+  "noBlock": "没有相连的座位，请手动选择。",
+  "tooFew": "余座不足。",
+  "guest": "姓名",
+  "phone": "电话",
+  "contactHint": "联系方式用于签到和预订联系。",
+  "badContact": "请检查姓名和电话（7至15位）。",
+  "manage": "查询或取消预订",
+  "find": "查询",
+  "cancelBooking": "取消整个预订",
+  "sure": "取消全部座位和商品？",
+  "missing": "请核对信息。未留电话请联系我们。",
+  "booked": "已预订",
+  "cancelled": "已取消",
+  "checkedIn": "已签到",
+  "loadingSeats": "查询中…"
+});
+Object.assign(T["zh-Hant"], {
+  "privacyHint": "電子郵件和留言用於處理您的詢問。",
+  "lessonsBody": "拍手感受韓國傳統節奏，學習傳統樂器的旋律。請告訴我們想學的樂器和演奏經驗。",
+  "firstTime": "請先選擇場次。",
+  "adjacent": "選擇連座",
+  "party": "人數",
+  "noBlock": "沒有相連的座位，請手動選擇。",
+  "tooFew": "剩餘座位不足。",
+  "guest": "姓名",
+  "phone": "電話",
+  "contactHint": "聯絡資料用於報到及預訂聯絡。",
+  "badContact": "請檢查姓名和電話（7至15位）。",
+  "manage": "查詢或取消預訂",
+  "find": "查詢",
+  "cancelBooking": "取消整筆預訂",
+  "sure": "取消所有座位和商品？",
+  "missing": "請核對資料。未留電話請聯絡我們。",
+  "booked": "已預訂",
+  "cancelled": "已取消",
+  "checkedIn": "已報到",
+  "loadingSeats": "查詢中…"
+});
+Object.assign(T["ja"], {
+  "privacyHint": "メールアドレスと内容はお問い合わせ対応に使用します。",
+  "lessonsBody": "手拍子で韓国のリズムを体験し、伝統楽器の音色と旋律を学びます。ご希望の楽器と演奏経験をお知らせください。",
+  "firstTime": "先に公演時間を選んでください。",
+  "adjacent": "連席を選択",
+  "party": "人数",
+  "noBlock": "連席がありません。個別に選択してください。",
+  "tooFew": "残席が足りません。",
+  "guest": "お名前",
+  "phone": "電話番号",
+  "contactHint": "連絡先は受付と予約のご連絡に使用します。",
+  "badContact": "氏名と電話番号（7〜15桁）をご確認ください。",
+  "manage": "予約照会・キャンセル",
+  "find": "照会",
+  "cancelBooking": "予約をすべてキャンセル",
+  "sure": "全席とグッズをキャンセルしますか？",
+  "missing": "入力内容をご確認ください。電話未登録の場合はお問い合わせください。",
+  "booked": "予約済み",
+  "cancelled": "キャンセル済み",
+  "checkedIn": "受付済み",
+  "loadingSeats": "空席確認中…"
+});
+let lang = "ko";
+try { lang = sessionStorage.getItem("garak-language") || "ko"; } catch {}
 if (!T[lang]) lang = "ko";
 const t = k => (T[lang] && T[lang][k]) || T.ko[k] || k;
 const money = n => lang === "ko" ? Number(n).toLocaleString("ko-KR") + "원" : "KRW " + Number(n).toLocaleString("en-US");
@@ -783,34 +944,25 @@ function applyLang() {
   loadMyInquiries();
 }
 
-function showPage(p) {
-  if (!PAGES.includes(p)) p = "home";
-  document.querySelectorAll("section.page").forEach(s => s.hidden = s.dataset.page !== p);
-  document.querySelectorAll("#nav a").forEach(a => {
-    if (a.dataset.nav === p) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
-  document.querySelector(".hero").hidden = p !== "home";
-  if (p === "contact") {
-    $("kind").value = new URL(location.href).searchParams.get("kind") === "lesson" ? "lesson" : "contact";
-  }
+function showPage() {
+  const p = displayRoute();
   if (p === "booking") refreshTaken(true);
   window.scrollTo(0, 0);
 }
 
 document.querySelectorAll("a[href^='?page=']").forEach(a => {
   a.addEventListener("click", e => {
+    if (a.target === "_blank" || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    const p = new URL(a.href, location.href).searchParams.get("page");
     history.pushState({}, "", a.search);
-    showPage(p);
+    showPage();
   });
 });
-window.addEventListener("popstate", () => showPage(new URL(location.href).searchParams.get("page") || "home"));
+window.addEventListener("popstate", showPage);
 
 $("locale").addEventListener("change", e => {
   lang = e.target.value;
-  sessionStorage.setItem("garak-language", lang);
+  try { sessionStorage.setItem("garak-language", lang); } catch {}
   applyLang();
 });
 
@@ -834,17 +986,61 @@ function renderTimes() {
   if ([...sel.options].some(o => o.value === old && !o.disabled)) sel.value = old;
 }
 
+let seatVersion = 0, seatState = "firstTime";
+$("party").replaceChildren(...SEATS.map((_,i)=>new Option(String(i+1),String(i+1))));
+$("party").value="2";
+$("party").onchange=()=>{ $("blockMsg").textContent=""; };
+function adjacentBlock(n, occupied) {
+  const available = SEATS.filter(s => !occupied.has(s));
+  if(n < 1 || n > available.length) return [];
+  if(n<=6){
+    for(let i=0;i<=SEATS.length-n;i++){
+      const row=SEATS.slice(i,i+n);
+      if(row.every(s=>s[0]===row[0][0] && !occupied.has(s))) return row;
+    }
+    return [];
+  }
+  // 같은 줄을 먼저 채우고, 앞뒤 또는 옆으로 연결된 자리로 확장한다.
+  for(const first of available){
+    const block = [first];
+    while(block.length < n){
+      const next = available.find(s => !block.includes(s) && block.some(x =>
+        Math.abs(x.charCodeAt(0)-s.charCodeAt(0)) + Math.abs(Number(x[1])-Number(s[1])) === 1
+      ));
+      if(!next) break;
+      block.push(next);
+    }
+    if(block.length === n) return block;
+  }
+  return [];
+}
+$("adjacent").onclick = () => {
+  if(seatState) return;
+  const block = adjacentBlock(Number($("party").value),taken);
+  const enough = SEATS.length - taken.size >= Number($("party").value);
+  $("blockMsg").textContent = block.length ? "" : t(enough ? "noBlock" : "tooFew");
+  if(block.length){ selected = new Set(block); renderSeats(); }
+};
 async function refreshTaken(resetSelection = false) {
   const date = $("date").value;
   const time = $("time").value;
-  if (resetSelection) selected.clear();
+  const version = ++seatVersion;
+  if(resetSelection){
+    selected.clear();
+    $("blockMsg").textContent="";
+    seatState="loadingSeats";
+    renderSeats();
+  }
   if (!sb || !date || !time) {
+    seatState = !date || !time ? "firstTime" : "errNoConn";
     taken = new Set();
     renderSeats();
     return;
   }
   const { data, error } = await sb.rpc("get_taken_seats", { p_date: date, p_time: time });
-  if (error) { setMsg("bookMsg", t("errNoConn"), "err"); return; }
+  if(version !== seatVersion) return;
+  seatState = error ? "errNoConn" : "";
+  if(error){renderSeats();return;}
   taken = new Set(data || []);
   [...selected].forEach(s => { if (taken.has(s)) selected.delete(s); });
   renderSeats();
@@ -853,6 +1049,10 @@ async function refreshTaken(resetSelection = false) {
 function renderSeats() {
   const box = $("seats");
   box.replaceChildren();
+  $("seatMap").hidden = !!seatState;
+  $("seatPrompt").hidden = !seatState;
+  $("seatPrompt").textContent = seatState ? t(seatState) : "";
+  if(seatState){updateTotal();return;}
   const enabled = !!$("time").value;
   SEATS.forEach(s => {
     const b = document.createElement("button");
@@ -958,13 +1158,35 @@ $("goodsBox").addEventListener("click", e => {
 $("date").addEventListener("change", () => { renderTimes(); $("time").value = ""; refreshTaken(true); });
 $("time").addEventListener("change", () => refreshTaken(true));
 
+const phoneDigits = value => value.replace(/[+(). \-]/g,"");
+let lookupVersion=0;
+$("lookup").oninput=()=>{lookupVersion++;$("cancelMine").hidden=true;$("found").textContent="";};
+$("lookup").onsubmit=async e=>{
+  e.preventDefault();
+  const version=++lookupVersion;
+  const args={p_id:$("ref").value.trim().toUpperCase(),p_email:$("refEmail").value.trim(),p_phone:phoneDigits($("refPhone").value)};
+  async function run(cancel){
+    $("cancelMine").hidden=true;
+    $("found").textContent="…";
+    const {data:b,error}=sb ? await sb.rpc("manage_my_booking",{...args,p_cancel:cancel}) : {error:true};
+    if(version!==lookupVersion)return;
+    if(error||!b){$("found").textContent=t(error?"errFail":"missing");return;}
+    $("found").textContent=[args.p_id,b.date,b.time,b.seats.join(", "),money(b.total),t(b.status)].join(" · ");
+    $("cancelMine").hidden=b.status!=="booked"||isClosed(b.date,b.time.slice(0,5));
+    if(cancel){$("voucher").replaceChildren();refreshTaken(false);}
+  }
+  $("cancelMine").onclick=()=>{if(confirm(args.p_id+" · "+t("sure")))run(true);};
+  await run(false);
+};
 $("bookBtn").addEventListener("click", async () => {
   const email = $("email").value.trim();
   $("voucher").replaceChildren();
   if (!sb) return setMsg("bookMsg", t("errNoConn"), "err");
   if (!$("date").value || !$("time").value) return setMsg("bookMsg", t("errDate"), "err");
   if (isClosed($("date").value, $("time").value)) return setMsg("bookMsg", t("errClosed"), "err");
-  if (selected.size < 1) return setMsg("bookMsg", t("errSeat"), "err");
+  const p_name=$("guest").value.trim(), p_phone=phoneDigits($("phone").value);
+  if(!p_name || !/^[0-9]{7,15}$/.test(p_phone)) return setMsg("bookMsg",t("badContact"),"err");
+  if (seatState || selected.size < 1) return setMsg("bookMsg", t("errSeat"), "err");
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return setMsg("bookMsg", t("errEmail"), "err");
 
   const p_goods = {};
@@ -973,7 +1195,8 @@ $("bookBtn").addEventListener("click", async () => {
   $("bookBtn").disabled = true;
   setMsg("bookMsg", t("reserving"), "");
   const seatsChosen = [...selected].sort();
-  const { data, error } = await sb.rpc("create_booking", {
+  const { data, error } = await sb.rpc("book_with_contact", {
+    p_name, p_phone,
     p_date: $("date").value,
     p_time: $("time").value,
     p_seats: seatsChosen,
@@ -1090,11 +1313,11 @@ async function loadMyInquiries() {
 }
 
 /* ---------- 시작 ---------- */
-(async function init() {
+(function init() {
   initDate();
   applyLang();
-  await loadGoods();
-  showPage(new URL(location.href).searchParams.get("page") || "home");
+  showPage();
+  loadGoods().catch(() => { $("goodsBox").textContent = t("errNoConn"); });
   setInterval(() => {
     if (!$("date").value) return;
     if (document.querySelector("section[data-page='booking']").hidden) return;
