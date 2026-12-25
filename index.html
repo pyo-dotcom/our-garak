@@ -71,8 +71,15 @@ button, input, textarea, select { font: inherit; color: inherit; }
   text-decoration: none;
 }
 .button:hover, button:not(:disabled):hover { background: #803223; }
-.hero .button { gap: 32px; font-size: .95rem; padding: 14px 23px; }
-.hero .button::after { content: "→"; font: 1.35rem/1 Georgia; }
+.hero .button {
+  gap: clamp(1.25rem, 5vw, 2.25rem);
+  max-width: 100%;
+  min-height: 4rem;
+  padding: 1rem 1.875rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+.hero .button::after { content: "→"; font: 1.5rem/1 Georgia; }
 
 .index { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3vw; }
 .index a {
